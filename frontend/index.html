@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MOHA — مساحة العمل</title>
+<meta name="claude:search" content="MOHA is a bilingual Arabic and English enterprise productivity dashboard prototype. It shows task statistics, charts, a filterable task table, recent activity and a schedule, with a navy sidebar and right-to-left and left-to-right layouts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--navy:#111C35;--navy2:#1B2A4A;--blue:#4778F5;--soft:#EDF3FF;--bg:#F6F8FC;--surface:#fff;--text:#182338;--muted:#66728A;--line:#E9EDF4;--ok:#159B70;--warn:#E5A13A;--bad:#D94E5B;
+--font-ar:'Alexandria',Tahoma,Arial,sans-serif;--font-en:'Inter',Arial,sans-serif;--font:'Alexandria',Tahoma,Arial,sans-serif;--xs:12px;--sm:13px;--md:14px;--lg:16px;--xl:26px;--num:32px;--r:16px;--shadow:0 1px 2px #111c350a,0 4px 16px #111c350a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[lang=en]{--font:var(--font-en)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--soft:#1C2A50;--bg:#0C1224;--surface:#141D35;--text:#E8ECF6;--muted:#9AA5BF;--line:#26324F;color-scheme:dark}}
+:root[data-theme=dark]{--soft:#1C2A50;--bg:#0C1224;--surface:#141D35;--text:#E8ECF6;--muted:#9AA5BF;--line:#26324F;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:#8894ad66 transparent}
+html,body{font-family:var(--font)!important}
+body{background:var(--bg);color:var(--text);font-size:var(--md);line-height:1.85;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body,button,input,select,textarea,dialog,table,th,td,summary,label,.menu,.pill,.muted{font-family:var(--font)!important}
+:root[lang=ar] body,:root[lang=ar] button,:root[lang=ar] input,:root[lang=ar] select,:root[lang=ar] textarea,:root[lang=ar] dialog,:root[lang=ar] table,:root[lang=ar] .menu{font-family:var(--font-ar)!important}
+:root[lang=en] body,:root[lang=en] button,:root[lang=en] input,:root[lang=en] select,:root[lang=en] textarea,:root[lang=en] dialog,:root[lang=en] table,:root[lang=en] .menu{font-family:var(--font-en)!important}
+button,input,select,dialog,table,summary{font:inherit;color:inherit}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:var(--xl);font-weight:700;line-height:1.4}h2{font-size:var(--lg);font-weight:600}
+.muted{color:var(--muted);font-size:var(--sm)}
+button,.dd>summary{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:500;transition:.18s;list-style:none}
+button:hover,.dd>summary:hover{border-color:var(--blue)}button:active{transform:scale(.97)}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}.primary:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input,select{width:100%;min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .25s}
+.app.mini{grid-template-columns:72px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;overflow:hidden auto;background:var(--navy);color:#B9C4DC;padding:18px 12px}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;font:700 20px var(--font-en);padding:0 6px 10px}
+.logo{width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(135deg,var(--blue),#6D9BFF);display:grid;place-items:center}
+.group{font-size:var(--xs);color:#7F8BA8;padding:14px 12px 4px;white-space:nowrap}
+aside button{width:100%;justify-content:flex-start;background:none;border:0;padding:6px 14px;min-height:36px;white-space:nowrap;position:relative}
+aside button:hover{background:#ffffff0d;color:#fff}
+aside [aria-current]{background:var(--navy2);color:#fff}
+aside [aria-current]::before{content:"";position:absolute;inset-inline-start:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--blue)}
+.user{display:flex;gap:10px;align-items:center;margin-top:16px;padding:12px 6px;border-top:1px solid #ffffff1a;color:#fff}
+.mini aside .txt,.mini aside .group{display:none}
+.av{width:30px;height:30px;flex:none;border-radius:50%;background:var(--soft);color:var(--blue);display:inline-grid;place-items:center;font-weight:600;font-size:var(--sm)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:8px;align-items:center;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;max-width:440px;margin-inline-end:auto;padding-inline:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.search:focus-within{border-color:var(--blue)}.search input{border:0;background:none;outline:0;padding-inline:0}
+kbd{font:500 var(--xs) var(--font-en);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+.dd{position:relative}.dot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.menu{position:absolute;inset-inline-end:0;top:46px;width:250px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px #0b122433;animation:in .18s}
+.menu p{padding:8px}.menu button{width:100%;justify-content:flex-start;border:0}
+main{padding:24px;display:grid;gap:20px;align-content:start;max-width:1500px;width:100%;margin:auto}
+.enter>*{animation:in .4s both}.enter>:nth-child(2){animation-delay:.05s}.enter>:nth-child(3){animation-delay:.1s}.enter>:nth-child(n+4){animation-delay:.15s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;min-width:0}
+.card>h2{margin-bottom:14px}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(105deg,var(--surface) 40%,var(--soft));position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset-inline-end:18%;width:190px;height:190px;border-radius:50%;border:28px solid #4778f514;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpis{display:grid;gap:14px;grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{padding:16px;transition:.2s}.kpi:hover{transform:translateY(-3px);box-shadow:0 10px 28px #111c3518}
+.ico{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.kpi b{display:block;font:700 var(--num)/1.3 var(--font-en);font-variant-numeric:tabular-nums;margin-top:8px}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+.chart{position:relative;height:230px}
+.bar{height:6px;min-width:80px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:9px;animation:grow .8s ease both}@keyframes grow{from{width:0}}
+.scroll{overflow-x:auto;margin-top:10px}table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:13px 10px;border-bottom:1px solid var(--line)}th{font-size:var(--xs);font-weight:600;color:var(--muted);background:var(--bg)}
+tbody tr:hover{background:var(--soft)}
+.pill{display:inline-block;white-space:nowrap;padding:1px 10px;border-radius:99px;font-size:var(--xs);font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+li{list-style:none}
+.feed li{display:flex;gap:12px;padding:10px 0;position:relative}
+.feed li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:18px;top:50px;bottom:-8px;width:1px;background:var(--line)}
+.date{width:46px;flex:none;text-align:center;border-radius:10px;background:var(--soft);color:var(--blue);font-weight:700;line-height:1.3;padding:5px}
+.empty{text-align:center;padding:40px 12px;display:grid;justify-items:center;gap:10px}
+.skel{height:110px;border-radius:var(--r);background:linear-gradient(90deg,var(--line),var(--surface),var(--line));background-size:200%;animation:sh 1s infinite linear}@keyframes sh{to{background-position:-200% 0}}
+dialog{margin:auto;width:min(420px,92vw);padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 24px 60px #0b122455}
+dialog[open]{animation:pop .2s}@keyframes pop{from{opacity:0;transform:scale(.95)}}dialog::backdrop{background:#0b122480}
+dialog form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:500}
+#toast{position:fixed;z-index:20;bottom:20px;inset-inline-end:20px;background:var(--navy2);color:#fff;padding:12px 18px;border-radius:12px;animation:in .25s}#toast:empty{display:none}
+.burger-bg{display:none}
+@media(max-width:800px){.app,.app.mini{display:block}aside{position:fixed;z-index:12;inset-block:0;inset-inline-start:0;height:100%;width:260px;visibility:hidden;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.open aside{visibility:visible}.open .burger-bg{display:block;position:fixed;inset:0;z-index:11;background:#0b122480}
+.mini aside .txt{display:inline}.mini aside .group{display:block}
+header{padding:8px;flex-wrap:wrap}.search{order:9;flex-basis:100%;max-width:none}header .lab,kbd{display:none}header>[data-act=side]{margin-inline-end:auto}
+main{padding:12px;gap:14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+thead{display:none}table,tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px}
+td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:5px 8px}td::before{content:attr(data-l);color:var(--muted);font-size:var(--xs)}td .bar{width:120px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---- Phase 2: elevation, cards, icons ---- */
+:root{--e1:0 1px 2px #111c350a,0 4px 14px #111c350a;--e2:0 12px 28px #111c351a;--e3:0 28px 70px #0b122455;--shadow:var(--e1)}
+svg.i{stroke-width:1.75}
+aside button{border-radius:10px;gap:12px;transition:background .2s,color .2s}aside [aria-current] svg{color:#8FB0FF}
+.user{background:#ffffff0a;border:1px solid #ffffff14;border-radius:14px;padding:10px}
+.menu{box-shadow:var(--e2)}dialog{box-shadow:var(--e3)}
+.kpi{position:relative;overflow:hidden}.kpi:hover{box-shadow:var(--e2)}
+.kpi .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.kpi .ico{border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.spark{width:100%;height:32px;margin-top:8px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend{display:inline-flex;align-items:center;gap:3px;font-size:var(--xs);font-weight:600}.trend svg.i{width:13px;height:13px}
+.actions{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.actions button{justify-content:flex-start;text-align:start;gap:12px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--c) 6%,var(--surface))}
+.actions button:hover{transform:translateY(-2px);box-shadow:var(--e2);border-color:var(--c)}
+.actions small{display:block;color:var(--muted);font-weight:400;font-size:var(--xs)}
+.projects{display:grid;gap:10px}.projects li{border:1px solid var(--line);border-radius:12px;padding:12px}
+.projects .head{display:flex;gap:10px;align-items:center;margin-bottom:8px}.projects b{flex:1;font-weight:600}
+.link{border:0;background:none;padding:0;min-height:0;justify-content:flex-start;text-align:start;font-weight:600}.link:hover{color:var(--blue)}
+.pill{display:inline-flex;align-items:center;gap:5px}.pill svg.i{width:13px;height:13px}
+tbody tr td:first-child{border-inline-start:3px solid transparent}tbody tr:hover td:first-child{border-inline-start-color:var(--blue)}
+.tl{border-inline-start:3px solid var(--c);background:var(--bg);border-radius:10px;padding:8px 12px;flex:1}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px}dt{color:var(--muted)}
+main{grid-template-columns:minmax(0,1fr)}#res,#res>*{min-width:0}
+textarea{font-family:var(--font);width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
+dialog{max-height:88vh;overflow:auto}
+.stats,.tiles,.rows,.board{display:grid;gap:12px}.stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.stats b{display:block;font:700 var(--xl) var(--font-en)}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}.tiles article,.rows article{display:grid;gap:8px}.rows article{padding:14px 18px}
+.board{grid-template-columns:repeat(4,minmax(220px,1fr));overflow-x:auto;align-items:start}.board>div{display:grid;gap:10px}
+.month{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:4px}.month>div{min-height:92px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px}.month .now{border-color:var(--blue)}
+.ev{border-inline-start:3px solid var(--blue);padding-inline-start:5px;margin-top:4px;font-size:var(--xs)}.ev .link{font-weight:500;font-size:var(--xs)}.ev.late{border-color:var(--bad)}.ev.notes{border-color:var(--warn)}.ev.tasks{border-color:var(--ok)}.ev.projects{border-color:#98A4BA}
+.week{display:grid;gap:4px}.week>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;min-width:0}.allday{height:56px;overflow:auto}.hours{position:relative;height:960px;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 40px)}.slot{position:absolute;width:70%;overflow:hidden;background:var(--soft);border-radius:6px;margin:0}.nowline{position:absolute;inset-inline:0;border-top:2px solid var(--bad)}.cxl .link{text-decoration:line-through;opacity:.6}
+.kids{margin-inline-start:24px;display:grid;gap:8px}.gantt{min-width:640px}.gl{display:grid;grid-template-columns:220px 1fr;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;align-items:center}.track{position:relative;height:24px}.track i{position:absolute;top:5px;height:14px;border-radius:6px;min-width:10px}.track b{position:absolute;top:-6px;bottom:-6px;border-inline-start:2px solid var(--bad);opacity:.5}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="burger-bg" data-act="close"></div>
+  <aside id="nav"></aside>
+  <div>
+    <header id="top"></header>
+    <main id="main"></main>
+  </div>
+</div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status"></div>
+<script>
+/* ---- Translations: every UI string is [Arabic, English] ---- */
+const D={
+home:['الرئيسية','Home'],space:['مساحة عملي','My Workspace'],tasks:['مهامي','My Tasks'],projects:['المشاريع','Projects'],depts:['الإدارات','Departments'],flows:['سير العمل','Workflows'],cal:['التقويم','Calendar'],meet:['الاجتماعات','Meetings'],docs:['المستندات','Documents'],kb:['قاعدة المعرفة','Knowledge Base'],reports:['التقارير والتحليلات','Reports & Analytics'],team:['الموظفون','Team Members'],notes:['الإشعارات','Notifications'],settings:['الإعدادات','Settings'],
+search:['ابحث في المهام…','Search tasks…'],create:['إنشاء','Create'],help:['المساعدة','Help'],collapse:['طي القائمة','Collapse'],me:['مستخدم تجريبي','Demo User'],
+hello:['مرحباً بك، مستخدم تجريبي','Welcome back, Demo User'],sum:['إليك ملخص أعمالك لهذا اليوم.','Here is your work overview for today.'],
+total:['إجمالي المهام','Total Tasks'],done:['المكتملة','Completed'],prog:['قيد التنفيذ','In Progress'],late:['المتأخرة','Overdue'],active:['المشاريع النشطة','Active Projects'],pend:['الموافقات المعلقة','Pending Approvals'],week:['من الأسبوع الماضي','vs last week'],
+weekly:['الإنجاز الأسبوعي','Weekly completion'],monthly:['اتجاه الإنتاجية الشهري (%)','Monthly productivity (%)'],status:['توزيع المهام حسب الحالة','Tasks by status'],progress:['تقدم المشاريع','Project progress'],
+all:['الكل','All'],today:['اليوم','Today'],next:['القادمة','Upcoming'],
+title:['المهمة','Task'],project:['المشروع','Project'],prio:['الأولوية','Priority'],state:['الحالة','Status'],due:['الاستحقاق','Due'],who:['المسؤول','Assignee'],pct:['التقدم','Progress'],
+high:['عالية','High'],mid:['متوسطة','Medium'],low:['منخفضة','Low'],new:['جديدة','Not started'],
+activity:['آخر الأنشطة','Recent activity'],sched:['الجدول القادم','Upcoming schedule'],quick:['إجراءات سريعة','Quick actions'],
+empty:['لا توجد مهام مطابقة. غيّر البحث أو أنشئ مهمة.','No matching tasks. Change the search or create a task.'],
+soon:['هذه الصفحة لم تُبنَ بعد في النموذج الأولي.','This page is not built in the prototype yet.'],
+save:['حفظ','Save'],cancel:['إلغاء','Cancel'],saved:['تمت الإضافة','Added']};
+const NAV=[['home','⌂'],['space','◫'],['tasks','✓'],['projects','▤'],['depts','⌘'],['flows','⇄'],['cal','▦'],['meet','◉'],['docs','▯'],['kb','✦'],['reports','◔'],['team','♙'],['notes','♢'],['settings','⚙']];
+const QUICK=[['إنشاء مهمة','Create Task'],['إنشاء مشروع','Create Project'],['إنشاء مستند','Create Document'],['جدولة اجتماع','Schedule Meeting'],['إسناد عمل','Assign Work'],['طلب اعتماد','Request Approval']];
+
+/* ---- Data layer: replace with fetch('/api/...') calls to Flask ---- */
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
+const P=[['التحول الرقمي','Digital transformation',72],['بوابة الموظف','Employee portal',48],['أرشفة المستندات','Document archiving',85]];
+const task=(ar,en,p,prio,state,due,who,pct)=>({t:[ar,en],p,prio,state,due,who,pct});
+const api={tasks:[
+task('إعداد تقرير الأداء الربعي','Prepare quarterly performance report',0,'high','prog',0,['سارة','Sara'],60),
+task('مراجعة نماذج الاعتماد','Review approval forms',1,'mid','new',3,['مستخدم تجريبي','Demo User'],0),
+task('تصنيف أرشيف العقود','Classify contract archive',2,'low','done',-2,['خالد','Khalid'],100),
+task('اختبار تسجيل الدخول الموحد','Test single sign-on',1,'high','late',-1,['نورة','Noura'],35),
+task('تحديث دليل الإجراءات','Update procedures manual',0,'mid','prog',5,['مستخدم تجريبي','Demo User'],45)]};
+
+/* ---- Extra strings & data ---- */
+Object.assign(D,{track:['على المسار','On track'],risk:['يحتاج متابعة','Needs attention'],details:['تفاصيل المهمة','Task details'],close:['إغلاق','Close'],g1:['مساحة العمل','Workspace'],g2:['المنظمة','Organization'],g3:['التعاون','Collaboration'],g4:['الرؤى','Insights'],g5:['النظام','System'],
+role:['حساب تجريبي','Demo account'],helpText:['اضغط Ctrl+K للبحث، و«إنشاء» لإضافة مهمة. البيانات تجريبية وتُمسح عند إعادة التحميل.','Press Ctrl+K to search and Create to add a task. Sample data resets on reload.'],
+back:['العودة للرئيسية','Back to Home'],assignee:['المسؤول','Assignee'],when:['التاريخ','Date'],count:['عدد المهام','Tasks']});
+api.acts=[['أسندت سارة إليك مهمة جديدة','Sara assigned you a new task',0,['س','S'],'tasks'],['طلب خالد اعتماد خطة الأرشفة','Khalid requested approval of the archiving plan',-1,['خ','K'],'docs'],['اكتملت المرحلة الأولى من بوابة الموظف','Employee portal phase one completed',-2,['م','M'],'projects'],['علّقت نورة على تقرير الأداء','Noura commented on the performance report',-2,['ن','N'],'meet']];
+api.events=[['اجتماع متابعة المشاريع','Project follow-up meeting',1,'10:00','meet'],['موعد تسليم التقرير الربعي','Quarterly report deadline',3,'14:00','late'],['تذكير: تحديث حالة المهام','Reminder: update task statuses',4,'09:00','notes']];
+api.pending=4;
+
+/* ---- Icons ---- */
+const I={home:'M3 11l9-8 9 8M5 10v10h14V10',space:'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',tasks:'M4 4h16v16H4zM8 12l3 3 5-6',projects:'M3 6h6l2 2h10v11H3z',depts:'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2',team:'M9 11a4 4 0 100-8 4 4 0 000 8M2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6',flows:'M4 7h13l-3-3M20 17H7l3 3',cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',meet:'M3 6h12v12H3zM15 10l6-3v10l-6-3',docs:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',kb:'M12 6C9 3 3 4 3 4v15s6-1 9 2c3-3 9-2 9-2V4s-6-1-9 2v15',reports:'M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-8',notes:'M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4',settings:'M4 7h16M4 17h16M9 4v6M15 14v6',search:'M11 19a8 8 0 100-16 8 8 0 000 16M21 21l-4-4',plus:'M12 5v14M5 12h14',help:'M12 22a10 10 0 100-20 10 10 0 000 20M9 9c1-3 7-2 5 1l-2 2v2M12 18v.01',menu:'M4 7h16M4 12h16M4 17h16',up:'M4 17l6-6 4 4 6-8M15 7h5v5',down:'M4 7l6 6 4-4 6 8M15 17h5v-5',flat:'M5 12h14',high:'M5 20v-4M12 20v-10M19 20V4',mid:'M5 20v-4M12 20v-10',low:'M5 20v-4',prog:'M20 12a8 8 0 11-8-8',new:'M12 20a8 8 0 100-16 8 8 0 000 16',late:'M12 22a10 10 0 100-20 10 10 0 000 20M12 7v6l4 2',done:'M4 12l5 5L20 6'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+
+/* ---- Components ---- */
+let L=0,view='home',filter='all',query='',charts_=[];
+const $=s=>document.querySelector(s),t=k=>D[k][L];
+const C={high:'var(--bad)',mid:'var(--warn)',low:'var(--ok)',done:'var(--ok)',prog:'var(--blue)',late:'var(--bad)',new:'var(--muted)'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const loc=()=>L?'en-GB':'ar-SA-u-ca-gregory-nu-latn';
+const date=(d,o={day:'numeric',month:'short'})=>d.toLocaleDateString(loc(),o);
+const bar=v=>`<div class="row"><div class="bar" style="flex:1"><i style="width:${v}%"></i></div><small class="muted">${v}%</small></div>`;
+const card=(k,body)=>`<section class="card"><h2>${t(k)}</h2>${body}</section>`;
+const count=s=>api.tasks.filter(x=>x.state===s).length;
+const navBtn=k=>`<button data-view="${k}" title="${t(k)}" ${k===view?'aria-current="page"':''}>${ic(k)}<span class="txt">${t(k)}</span></button>`;
+const dd=(label,icon,body)=>`<details class="dd"><summary aria-label="${label}">${icon}</summary><div class="menu">${body}</div></details>`;
+
+function shell(){
+ const r=document.documentElement;r.lang=L?'en':'ar';r.dir=L?'ltr':'rtl';
+ const groups=[['g1','home space tasks projects'],['g2','depts team flows'],['g3','cal meet docs kb'],['g4','reports'],['g5','notes settings']];
+ $('#nav').innerHTML=`<div class="brand"><span class="logo">M</span><span class="txt">MOHA</span></div>`+groups.map(([g,v])=>`<div class="group">${t(g)}</div>`+v.split(' ').map(navBtn).join('')).join('')+`<div class="user"><span class="av">${t('me')[0]}</span><span class="txt">${t('me')}<div class="muted">${t('role')}</div></span></div>`;
+ $('#top').innerHTML=`<button data-act="side" aria-label="${t('collapse')}">${ic('menu')}</button><label class="search" style="display:flex">${ic('search')}<input id="q" type="search" placeholder="${t('search')}" value="${esc(query)}"><kbd>Ctrl K</kbd></label><button class="primary" data-act="new" data-i="0">${ic('plus')}<span class="lab">${t('create')}</span></button>`
+ +dd(t('notes'),ic('notes')+'<i class="dot"></i>',api.acts.slice(0,3).map(a=>`<p>${esc(a[L])}</p>`).join('')+`<button data-view="notes">${t('all')}</button>`)
+ +dd(t('help'),ic('help'),`<p>${t('helpText')}</p>`)
+ +`<button data-act="lang">${L?'العربية':'English'}</button>`
+ +dd(t('me'),`<span class="av">${t('me')[0]}</span>`,`<p><b>${t('me')}</b></p><button data-view="space">${ic('space')}${t('space')}</button><button data-view="settings">${ic('settings')}${t('settings')}</button>`);
+ render(true);
+}
+function table(){
+ const rows=api.tasks.filter(x=>(filter==='all'||(filter==='today'&&x.due===0)||(filter==='next'&&x.due>0)||x.state===filter)&&(x.t.join(' ')+P[x.p].join(' ')).toLowerCase().includes(query.toLowerCase()));
+ const chips=['all','today','next','late','done'].map(f=>`<button data-filter="${f}" class="${f===filter?'primary':''}" aria-pressed="${f===filter}">${t(f)}</button>`).join('');
+ const td=(k,v)=>`<td data-l="${t(k)}">${v}</td>`;
+ return `<div class="row">${chips}</div>`+(rows.length?`<div class="scroll"><table><thead><tr>${['title','prio','state','due','who','pct'].map(k=>`<th>${t(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${td('title',`<div><button class="link" data-task="${api.tasks.indexOf(x)}">${esc(x.t[L])}</button><div class="muted">${esc(P[x.p][L])}</div></div>`)}${td('prio',`<span class="pill" style="--c:${C[x.prio]}">${ic(x.prio)}${t(x.prio)}</span>`)}${td('state',`<span class="pill" style="--c:${C[x.state]}">${ic(x.state)}${t(x.state)}</span>`)}${td('due',`<span style="${x.state==='late'?'color:var(--bad)':''}">${x.due===0?t('today'):date(day(x.due))}</span>`)}${td('who',`<span class="row" style="flex-wrap:nowrap"><span class="av">${x.who[L][0]}</span>${x.who[L]}</span>`)}${td('pct',bar(x.pct))}</tr>`).join('')}</tbody></table></div>`:`<div class="empty"><span class="ico" style="--c:var(--blue)">${ic('search')}</span><p class="muted">${t('empty')}</p></div>`);
+}
+const projects=()=>`<ul class="projects">${P.map(p=>{const ok=p[2]>=60,c=ok?'var(--ok)':'var(--warn)';return `<li><div class="head"><span class="ico" style="--c:${c}">${ic('projects')}</span><b>${esc(p[L])}</b><span class="pill" style="--c:${c}">${ic(ok?'done':'late')}${t(ok?'track':'risk')}</span></div>${bar(p[2])}</li>`}).join('')}</ul>`;
+const ago=n=>new Intl.RelativeTimeFormat(L?'en':'ar',{numeric:'auto'}).format(n,'day');
+const acts=()=>`<ul class="feed">${api.acts.map(a=>`<li><span class="av" style="width:38px;height:38px">${a[3][L]}</span><div style="flex:1">${esc(a[L])}<div class="muted">${ago(a[2])}</div></div><span class="ico" style="--c:var(--blue)">${ic(a[4])}</span></li>`).join('')}</ul>`;
+const events=()=>`<ul>${api.events.filter(e=>e.st!=='cxl').sort((a,b)=>a[2]-b[2]).map(e=>{const c=e[4]==='late'?'var(--bad)':e[4]==='meet'?'var(--blue)':'var(--warn)';return `<li class="row" style="flex-wrap:nowrap;align-items:stretch;padding:6px 0;--c:${c}"><span class="date">${date(day(e[2]),{day:'numeric'})}<div class="muted">${date(day(e[2]),{month:'short'})}</div></span><div class="tl"><b>${esc(e[L])}</b><div class="row muted">${ic(e[4])}<bdi>${e[3]}</bdi> ${ago(e[2])}</div></div></li>`}).join('')}</ul>`;
+const chartBox=(k,id)=>card(k,`<div class="chart"><canvas id="${id}" role="img" aria-label="${t(k)}"></canvas></div>`);
+const charts=()=>`<div class="two">${chartBox('weekly','c1')}${chartBox('monthly','c2')}${chartBox('status','c3')}${card('progress',projects())}</div>`;
+
+function draw(){
+ charts_.forEach(c=>c.destroy());charts_=[];
+ if(!window.Chart||!$('#c1'))return;
+ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+ Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.font.size=12;Chart.defaults.color=css('--muted');
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)Chart.defaults.animation=false;
+ const tip={rtl:!L,textDirection:L?'ltr':'rtl',backgroundColor:'#111C35',padding:12,cornerRadius:10,usePointStyle:true,labels:{usePointStyle:true,boxWidth:8}};
+ const opt=()=>({maintainAspectRatio:false,layout:{padding:{left:16,right:16}},plugins:{legend:{...tip,position:'bottom'},tooltip:tip},scales:{x:{reverse:!L,grid:{display:false}},y:{position:L?'left':'right',beginAtZero:true,border:{display:false,dash:[4,4]},grid:{color:css('--line')}}}});
+ const mk=(id,c)=>charts_.push(new Chart($(id),c));
+ const days=[0,1,2,3,4].map(i=>date(new Date(2026,0,4+i),{weekday:'short'}));
+ mk('#c1',{type:'bar',data:{labels:days,datasets:[{label:t('done'),data:[8,12,9,15,11],backgroundColor:'#4778F5',borderRadius:8,maxBarThickness:28}]},options:opt()});
+ const months=[6,7,8,9,10,11].map(m=>date(new Date(2026,m,1),{month:'short'}));
+ mk('#c2',{type:'line',data:{labels:months,datasets:[{label:'%',data:[62,68,65,74,79,86],borderColor:'#159B70',backgroundColor:'#159B7018',fill:true,tension:.4,pointRadius:4,pointHoverRadius:7,pointBackgroundColor:'#fff',borderWidth:3}]},options:opt()});
+ const st=['done','prog','late','new','rev'];
+ mk('#c3',{type:'doughnut',data:{labels:st.map(t),datasets:[{label:t('count'),data:st.map(count),backgroundColor:['#159B70','#4778F5','#D94E5B','#98A4BA','#E5A13A'],borderWidth:0}]},options:{maintainAspectRatio:false,cutout:'70%',plugins:{legend:{...tip,position:'bottom'},tooltip:tip}}});
+}
+function render(enter){hydrate();queueMicrotask(save);
+ const m=$('#main');m.classList.toggle('enter',!!enter);
+ if(view!=='home'){charts_.forEach(c=>c.destroy());charts_=[];page();return}
+ const head='';
+ const pages={tasks:()=>card('tasks',table()),projects:()=>card('progress',projects()),cal:()=>card('sched',events()),meet:()=>card('sched',events()),notes:()=>card('activity',acts()),reports:charts};
+ if(view!=='home'){
+  m.innerHTML=head+(pages[view]?pages[view]():`<section class="card empty"><span class="ico" style="--c:var(--blue)">${ic(view)}</span><p class="muted">${t('soon')}</p><button data-view="home">${t('back')}</button></section>`);
+  draw();return;
+ }
+ const kpi=[['total',api.tasks.length,12,'blue','tasks',[2,3,3,4,4,5]],['done',count('done'),8,'ok','done',[0,0,1,0,1,1]],['prog',count('prog'),0,'blue','prog',[2,2,2,2,2,2]],['late',count('late'),-5,'bad','late',[3,2,3,2,2,1]],['active',P.length,0,'blue','projects',[3,3,3,3,3,3]],['pend',api.pending,4,'warn','docs',[2,3,2,3,3,4]]];
+ const spark=a=>`<svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline vector-effect="non-scaling-stroke" points="${a.map((v,n)=>`${(L?n:5-n)*20},${a.every(x=>x===a[0])?16:29-v/Math.max(...a)*26}`).join(' ')}"/></svg>`;
+ const trend=(d,k)=>{const c=!d?'muted':(k==='late'?d<0:d>0)?'ok':'bad';return `<span class="trend" style="color:var(--${c})">${ic(d>0?'up':d<0?'down':'flat')}<bdi dir="ltr">${d>0?'+':''}${d}%</bdi></span>`};
+ const about=[['مهمة جديدة لفريقك','A new task for your team'],['ابدأ مبادرة وتابعها','Start and track an initiative'],['أضف مستنداً للمساحة','Add a document'],['حدد موعد الاجتماع','Pick a meeting date'],['كلّف أحد الزملاء','Give work to a colleague'],['أرسل طلباً للموافقة','Send for sign-off']];
+ m.innerHTML=`<section class="card hero"><div><h1>${t('hello')}</h1><p>${t('sum')}</p><p class="muted">${date(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div><button class="primary" data-act="new" data-i="0">${ic('plus')}${QUICK[0][L]}</button></section>
+ <div class="kpis">${kpi.map(([k,v,d,c,i,a])=>`<div class="card kpi" style="--c:var(--${c})"><div class="top"><span class="ico">${ic(i)}</span>${trend(d,k)}</div><b data-n="${v}">${v}</b><div>${t(k)}</div><div class="muted">${t('week')}</div>${spark(a)}</div>`).join('')}</div>
+ ${card('quick',`<div class="actions">${QUICK.map((q,i)=>`<button data-act="new" data-i="${i}" style="--c:var(--${['blue','ok','warn','blue','ok','warn'][i]})"><span class="ico">${ic(['tasks','projects','docs','meet','team','done'][i])}</span><span>${q[L]}<small>${about[i][L]}</small></span></button>`).join('')}</div>`)}
+ ${charts()}${card('tasks',table())}<div class="two">${card('activity',acts())}${card('sched',events())}</div>`;
+ draw();if(enter)countUp();
+}
+function countUp(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ document.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n,s=performance.now();const step=now=>{const p=Math.min(1,(now-s)/600);el.textContent=Math.round(n*p);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+}
+
+/* ---- Modals & toasts ---- */
+let timer;
+function toast(m){$('#toast').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2500)}
+/* i: 0 task, 1 project, 2 document, 3 meeting, 4 assign, 5 approval */
+/* Phase 6 / Stage 1: both quick-create and task dialogs now go through modal(), the single safe dialog manager (see MSESS below). */
+function openForm(i){
+ if(me().role==='emp')return toast(t('noperm'));
+ const isTask=i===0||i===4;
+ const who=location.protocol.startsWith('http')?api.people.map(p=>p.n):[D.me,['سارة','Sara'],['خالد','Khalid'],['نورة','Noura']];
+ modal(`<h2>${QUICK[i][L]}</h2><label>${t('title')}<input name="title" required></label>${isTask?`<label>${t('prio')}<select name="prio">${['mid','high','low'].map(p=>`<option value="${p}">${t(p)}</option>`).join('')}</select></label>`:''}${i===4?`<label>${t('assignee')}<select name="who">${who.map((w,n)=>`<option value="${n}">${w[L]}</option>`).join('')}</select></label>`:''}${i===3?`<label>${t('when')}<input type="date" name="when" required></label>`:''}<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{
+  const v=(f.title||'').trim();if(!v)return;
+  if(isTask){api.tasks.unshift(task(v,v,0,f.prio,'new',0,who[f.who||0],0));filter='all';query=''}
+  if(i===1)P.push([v,v,0]);
+  if(i===3)api.events.push([v,v,Math.round((new Date(f.when+'T00:00')-new Date().setHours(0,0,0,0))/864e5),'10:00','meet']);
+  if(i===5)api.pending++;
+  if(i===2)api.docs.push({n:[v,v],cat:'res',owner:D.me,d:0});
+  log(i===3?'sch':i===4?'asg':'new',['tasks','projects','docs','cal','tasks','tasks'][i],i===1?P.at(-1):i===3?api.events.at(-1):i===2?api.docs.at(-1):i===5?{n:[v,v]}:api.tasks[0]);
+  shell();toast(t('saved'));
+ });
+}
+
+function openTask(n){
+ const x=api.tasks[n];if(!x)return;
+ modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${x.who[L]}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
+}
+
+/* ---- Phase 3: workspace pages ---- */
+const X=s=>s.split(';').forEach(p=>{const [k,a,e]=p.split(':');D[k]=[a,e]});
+X('name:العنوان أو الاسم:Title / name;rem:تذكير:Reminder;rev:قيد المراجعة:Under review;desc:الوصف:Description;owner:المالك:Owner;start:البداية:Start;end:الانتهاء:Deadline;objectives:الأهداف:Objectives;dept:الإدارة:Department;job:المسمى:Job title;email:البريد:Email;act:نشط:Active;off:غير نشط:Inactive;mgr:المدير:Manager;perf:الأداء:Performance;time:الوقت:Time;place:المكان أو الرابط:Location or link;people:المشاركون:Participants;org:المنظم:Organizer;agenda:جدول الأعمال:Agenda;mnotes:ملاحظات:Notes;cat:التصنيف:Category;updated:آخر تعديل:Last modified;created:تاريخ الإنشاء:Created;comments:التعليقات:Comments');
+X('add:إضافة:Add;edit:تعديل:Edit;del:حذف:Delete;sure:هل تريد الحذف نهائياً؟:Delete this permanently?;find:بحث…:Search…;none:لا توجد نتائج:No results;sort:ترتيب:Sort;list:قائمة:List;grid:شبكة:Grid;board:لوحة:Board;month:تقويم:Calendar;mine:مهامي:Mine;assigned:المسندة:Assigned;open:المعلقة:Pending;upcoming:القادمة:Upcoming;past:السابقة:Past;policy:السياسات:Policies;proc:الإجراءات:Procedures;guide:الأدلة:Guidelines;res:الموارد:Resources;faq:الأسئلة الشائعة:FAQ;export:تصدير CSV:Export CSV;theme:تبديل المظهر:Toggle theme;lang:تغيير اللغة:Switch language;rate:نسبة الإنجاز:Completion rate;load:توزيع العمل:Workload;sample:بيانات تجريبية محلية:Local sample data');
+C.rev='var(--warn)';I.rev=I.search;
+const n2=v=>[v,v],names=()=>api.people.map(p=>p.n),off=v=>v?Math.round((new Date(v+'T00:00')-new Date().setHours(0,0,0,0))/864e5):0,iso=n=>day(n).toLocaleDateString('en-CA');
+api.depts=[['التقنية','Technology','نورة','Noura',86],['الاستراتيجية','Strategy','سارة','Sara',91],['الوثائق','Records','خالد','Khalid',78]].map(a=>({n:[a[0],a[1]],mgr:[a[2],a[3]],desc:'',perf:a[4]}));
+api.people=[['مستخدم تجريبي','Demo User','مستخدم تجريبي','Demo user',1],['سارة','Sara','مديرة مشاريع','Project manager',1],['خالد','Khalid','أخصائي وثائق','Records specialist',2],['نورة','Noura','مهندسة نظم','Systems engineer',0]].map((a,i)=>({n:[a[0],a[1]],job:[a[2],a[3]],dept:a[4],email:a[1].toLowerCase()+'@example.com',on:'act'}));
+api.docs=[['سياسة أمن المعلومات','Information security policy','policy',-20],['إجراءات الأرشفة','Archiving procedure','proc',-6],['دليل الموظف الجديد','New employee guide','guide',-2],['كيف أطلب اعتماداً؟','How do I request approval?','faq',-9],['قالب التقرير','Report template','res',-1]].map(a=>({n:[a[0],a[1]],cat:a[2],owner:['سارة','Sara'],d:a[3]}));
+const PX=i=>P[i].x||(P[i].x={desc:'',obj:'',owner:0,departmentId:null,status:null,start:-30,end:[20,45,-3][i]??30,prio:['high','mid','low'][i%3]});
+const pst=i=>PX(i).status|| (P[i][2]>=100?'done':PX(i).end<0?'late':P[i][2]?'prog':'new');
+const opt=a=>a.map((v,i)=>[i,v[L]]),keys=a=>a.map(k=>[k,t(k)]);
+/* each entity: rows, fields [name,type,options], read, write */
+const E={
+tasks:{a:()=>api.tasks,name:x=>x.t[L],f:()=>[['title'],['desc','area'],['project','sel',opt(P)],['who','sel',opt(names())],['prio','sel',keys(['high','mid','low'])],['state','sel',keys(['new','prog','rev','done','late'])],['start','date'],['due','date'],['milestoneId','sel',[['','—'],...api.miles.map(m=>[m.id,m.n[L]])]],['dependsOn','sel',[['','—'],...api.tasks.map(k=>[k.id,k.t[L]])]]],
+ get:x=>({start:iso(x.s??x.due-7),milestoneId:x.milestoneId||'',dependsOn:x.dependsOn||'',title:x.t[L],desc:x.desc||'',project:x.p,who:Math.max(0,names().findIndex(n=>n[1]===x.who[1])),prio:x.prio,state:x.state,due:iso(x.due)}),
+ set:(x,v)=>Object.assign(x,{t:x.t&&x.t[L]===v.title?x.t:n2(v.title),desc:v.desc,p:+v.project,who:names()[v.who],prio:v.prio,state:v.state,due:off(v.due),s:off(v.start),milestoneId:v.milestoneId,dependsOn:v.dependsOn===x.id?'':v.dependsOn,pct:v.state==='done'?100:x.pct%100||0,made:x.made??0}),
+ info:x=>[['created',date(day(x.made??-7))],['comments',x.cm?.length||0]],state:x=>x.state},
+projects:{a:()=>P,name:x=>x[L],keep:1,f:()=>[['title'],['title_en'],['desc','area'],['objectives','area'],['owner','sel',opt(names())],['department','sel',[['none','—'],...api.depts.filter(d=>d.id!=='none').map(d=>[d.id,d.n[L]])]],['status','sel',keys(['new','prog','done','late'])],['prio','sel',keys(['high','mid','low'])],['pct','number'],['start','date'],['end','date']],
+ get:x=>{const p=PX(P.indexOf(x));return {title:x[0],title_en:x[1],desc:p.desc,objectives:p.obj,owner:p.owner,department:p.departmentId||'none',status:p.status||pst(P.indexOf(x)),prio:p.prio,pct:x[2],start:iso(p.start),end:iso(p.end)}},
+ set:(x,v)=>{x[0]=v.title;x[1]=v.title_en||v.title;x[2]=Math.min(100,Math.max(0,+v.pct));x.x={desc:v.desc,obj:v.objectives,owner:+v.owner,departmentId:v.department==='none'?null:v.department,status:v.status,prio:v.prio,start:off(v.start),end:off(v.end)}},
+ info:x=>{const i=P.indexOf(x),ts=api.tasks.filter(k=>k.p===i);return [['tasks',ts.map(k=>esc(k.t[L])).join('<br>')||'—'],['people',[...new Set([names()[PX(i).owner],...ts.map(k=>k.who)].map(n=>n[L]))].join('، ')],['activity',ts.map(k=>esc(k.t[L])+': '+t(k.state)).join('<br>')||'—']]},state:x=>pst(P.indexOf(x))},
+depts:{a:()=>api.depts,name:x=>x.n[L],f:()=>[['title'],['title_en'],['desc','area'],['mgr','sel',opt(names())],['perf','number']],
+ get:x=>({title:x.n[0],title_en:x.n[1],desc:x.desc,mgr:Math.max(0,names().findIndex(n=>n[1]===x.mgr[1])),perf:x.perf}),set:(x,v)=>Object.assign(x,{n:[v.title,v.title_en||v.title],desc:v.desc,mgr:names()[v.mgr],perf:+v.perf}),
+ info:x=>{const m=api.people.filter(p=>p.dept===api.depts.indexOf(x)),ts=api.tasks.filter(k=>m.some(p=>p.n[1]===k.who[1]));return [['team',m.map(p=>p.n[L]).join('، ')||'—'],['tasks',ts.map(k=>esc(k.t[L])).join('<br>')||'—'],['projects',[...new Set(ts.map(k=>esc(P[k.p][L])))].join('<br>')||'—']]},keep:1},
+team:{a:()=>api.people,name:x=>x.n[L],keep:1,f:()=>[['title'],['title_en'],['job'],['dept','sel',opt(api.depts.map(d=>d.n))],['email','email'],['state','sel',keys(['act','off'])]],
+ get:x=>({title:x.n[0],title_en:x.n[1],job:x.job[L],dept:x.dept,email:x.email,state:x.on}),set:(x,v)=>Object.assign(x,{n:[v.title,v.title_en||v.title],job:x.job&&x.job[L]===v.job?x.job:n2(v.job),dept:+v.dept,email:v.email,on:v.state}),
+ info:x=>{const ts=api.tasks.filter(k=>k.who[1]===x.n[1]);return [['load',ts.filter(k=>k.state!=='done').length],['tasks',ts.map(k=>esc(k.t[L])+' ('+t(k.state)+')').join('<br>')||'—'],['projects',[...new Set(ts.map(k=>esc(P[k.p][L])))].join('<br>')||'—']]},state:x=>x.on},
+cal:{a:()=>api.events,name:x=>x[L],f:()=>[['title'],['due','date'],['time','time'],['until','time'],['state','sel',keys(['sch','run','done','cxl'])],['cat','sel',[['meet',t('meet')],['late',t('end')],['notes',t('rem')]]],['place'],['people'],['org'],['agenda','area'],['mnotes','area']],
+ get:x=>({until:x.until||String(Math.min(23,+x[3].split(':')[0]+1)).padStart(2,'0')+x[3].slice(2),state:x.st||'sch',title:x[L],due:iso(x[2]),time:x[3],cat:x[4],place:x.place||'',people:x.people||'',org:x.org||t('me'),agenda:x.agenda||'',mnotes:x.mnotes||''}),
+ set:(x,v)=>{if(x[L]!==v.title)x[0]=x[1]=v.title;x[2]=off(v.due);x[3]=v.time;x[4]=v.cat;Object.assign(x,{until:v.until,st:v.state,place:v.place,people:v.people,org:v.org,agenda:v.agenda,mnotes:v.mnotes})},info:x=>x.st==='cxl'&&x.cxl?[['by',x.cxl[0][L]],['at',when(x.cxl[1])]]:[],state:x=>x.st||'sch'},
+docs:{a:()=>api.docs,name:x=>x.n[L],f:()=>[['title'],['cat','sel',keys(['policy','proc','guide','res','faq'])],['owner','sel',opt(names())],['desc','area']],
+ get:x=>({title:x.n[L],cat:x.cat,owner:Math.max(0,names().findIndex(n=>n[1]===x.owner[1])),desc:x.body||''}),set:(x,v)=>Object.assign(x,{n:x.n&&x.n[L]===v.title?x.n:n2(v.title),cat:v.cat,owner:names()[v.owner],body:v.desc,d:0}),
+ info:x=>[['updated',date(day(x.d))]]}};
+E.miles={a:()=>api.miles,name:x=>x.n[L],f:()=>[['title'],['projectId','sel',P.map(p=>[p.id,p[L]])],['due','date'],['state','sel',keys(['new','prog','done'])],['desc','area']],get:x=>({title:x.n[L],projectId:x.projectId,due:iso(x.d),state:x.state,desc:x.desc||''}),set:(x,v)=>Object.assign(x,{n:x.n&&x.n[L]===v.title?x.n:n2(v.title),projectId:v.projectId,d:off(v.due),state:v.state,desc:v.desc}),info:x=>[],state:x=>x.state};
+/* Phase 6 / Stage 1: safe deletion rules (a project can't be deleted while tasks/milestones still point at it; deleting a task/milestone clears references to it) */
+delete E.projects.keep;
+E.projects.guard=x=>{const ts=api.tasks.filter(k=>k.projectId===x.id).length,ms=api.miles.filter(m=>m.projectId===x.id).length;
+ if(ts||ms)return L?`This project still has ${ts} task(s) and ${ms} milestone(s). Move or delete them first so no record is left without a project.`:`لا يمكن حذف المشروع لأنه يحتوي على ${ts} مهمة و${ms} معلم. انقل هذه السجلات أو احذفها أولاً حتى لا تبقى بلا مشروع.`;
+ if(P.length<=1)return L?'At least one project must remain because every task belongs to a project.':'يجب أن يبقى مشروع واحد على الأقل لأن كل مهمة تنتمي إلى مشروع.';return ''};
+E.tasks.cleanup=x=>api.tasks.forEach(k=>{if(k.dependsOn===x.id)k.dependsOn=''});
+E.miles.cleanup=x=>api.tasks.forEach(k=>{if(k.milestoneId===x.id)k.milestoneId=''});
+E.meet=E.cal;E.kb=E.docs;
+let S={q:'',f:'all',m:'list',sort:'',mo:0};
+/* Safe dialog manager.
+   Root cause fixed: the old version read d.returnValue/FormData later, inside the async 'close' event, from ONE shared <dialog>.
+   If another dialog was opened before that event fired (double-click, fast re-open), the result was overwritten and the record lost.
+   Now the result is captured synchronously at submit time, per session, and a pending session is always settled before a new one opens. */
+let MSESS=null,MGUARD=0;
+function modalSettle(s){
+ if(!s||s.done)return;s.done=true;if(MSESS===s)MSESS=null;
+ if(s.value&&s.value!=='no'){
+  try{s.ok(s.value,s.data)}
+  catch(err){console.error('MOHA: dialog action failed',err);toast(L?'Something went wrong. Please try again.':'حدث خطأ. حاول مرة أخرى.');try{render()}catch(e2){console.error(e2)}}
+ }
+}
+function modal(html,ok,check){
+ const d=$('#modal');
+ while(MSESS){const p=MSESS;if(d.open)d.close();modalSettle(p)}
+ const s=MSESS={ok,value:'',data:null,done:false};
+ d.innerHTML=`<form method="dialog">${html}</form>`;
+ const fm=d.querySelector('form');
+ fm.oninput=e=>e.target.setCustomValidity?.('');
+ fm.onsubmit=e=>{
+  const v=e.submitter?.value||'';
+  if(s.done||s.value){e.preventDefault();return}
+  if(v&&v!=='no'&&!e.submitter.formNoValidate){
+   const blank=[...fm.querySelectorAll('input[required],textarea[required]')].find(el=>!el.disabled&&(el.tagName==='TEXTAREA'||['text','search','email','url','tel'].includes(el.type))&&!el.value.trim());
+   if(blank){e.preventDefault();blank.setCustomValidity(t('need'));blank.reportValidity();return}
+  }
+  const bad=v==='ok'&&check?.(fm);
+  if(bad){e.preventDefault();bad[0].setCustomValidity(bad[1]);bad[0].reportValidity();return}
+  s.value=v;MGUARD=performance.now();
+  try{s.data=Object.fromEntries(new FormData(fm,e.submitter))}catch{s.data=Object.fromEntries(new FormData(fm))}
+ };
+ d.onclose=()=>{if(d.open)return;modalSettle(s)};
+ d.returnValue='';d.showModal();
+}
+/* A double-click on Save/Cancel: the 2nd click would land on the page under the just-closed dialog and open a stray empty one. Swallow it. */
+document.addEventListener('click',e=>{if(e.detail>1&&performance.now()-MGUARD<600&&!e.target.closest('dialog')){e.stopPropagation();e.preventDefault()}},true);
+const uid=x=>x.id||(x.id=Math.random().toString(36).slice(2,9)),nm=r=>r.t||r.n||[r[0],r[1]];
+const when=ts=>new Date(ts).toLocaleString(loc(),{dateStyle:'medium',timeStyle:'short'});
+function log(a,k,r){const n=nm(r);api.log.unshift({aid:newId(),employeeId:me().id,a,k,id:uid(r),n:[...n],u:D.me,ts:Date.now()});api.acts.unshift([D['a_'+a][0]+': '+n[0],D['a_'+a][1]+': '+n[1],0,['م','M'],k==='team'?'team':k==='depts'?'depts':k==='cal'||k==='meet'?'meet':k])}
+function history(k,x){const i=E[k].a().indexOf(x),ids=[uid(x),...api.tasks.filter(m=>k==='projects'?m.p===i:k==='team'?m.who[1]===x.n[1]:k==='depts'?api.people.some(p=>p.dept===i&&p.n[1]===m.who[1]):false).map(uid)];return api.log.filter(l=>ids.includes(l.id)).slice(0,8).map(l=>esc(t('a_'+l.a)+': '+l.n[L])+' <small class="muted">'+l.u[L]+' · '+when(l.ts)+'</small>').join('<br>')||'—'}
+function comments(i,reply,editing){const x=api.tasks[i];x.cm=x.cm||[];const u=me(),again=(r,e)=>setTimeout(()=>{render();comments(i,r,e)});
+ const own=c=>c.authorId===u.id||u.role==='admin',who=c=>api.people.find(p=>p.id===c.authorId)?.n[L]||'—';
+ const one=c=>`<div class="tl" style="--c:var(--blue)"><b>${esc(who(c))}</b> <small class="muted">${when(c.ts)}${c.edited?' · '+t('edited'):''}</small><p>${c.gone?`<i>${t('gone')}</i>`:esc(c.t)}</p>${c.gone?'':`<div class="row">${c.parentId?'':`<button value="r:${c.id}" formnovalidate>${t('reply')}</button>`}${own(c)?`<button value="e:${c.id}" formnovalidate>${t('edit')}</button><button value="d:${c.id}" formnovalidate>${t('del')}</button>`:''}</div>`}</div>`;
+ const tree=x.cm.filter(c=>!c.parentId).map(c=>one(c)+`<div class="kids">${x.cm.filter(k=>k.parentId===c.id).map(one).join('')}</div>`).join('');
+ const cur=x.cm.find(c=>c.id===(editing||reply));
+ modal(`<h2>${t('comments')}: ${esc(x.t[L])}</h2>${tree||`<p class="muted">${t('nocom')}</p>`}<label>${editing?t('edit'):reply?t('reply')+': '+esc(who(cur)):t('write')}<textarea name="c" rows="2" required>${editing?esc(cur.t):''}</textarea></label><div class="row"><button class="primary" value="send">${t('save')}</button><button value="no" formnovalidate>${t('close')}</button></div>`,(a,f)=>{
+  if(a==='send'){const v=f.c.trim();if(v){if(editing){(cur.hist=cur.hist||[]).push(cur.t);cur.t=v;cur.edited=true}else x.cm.push({id:newId(),taskId:x.id,parentId:reply||null,authorId:u.id,t:v,ts:Date.now()});log(editing?'comed':'com','tasks',x)}return again()}
+  const [op,id]=a.split(':'),c=x.cm.find(c=>c.id===id);if(!c)return again();if(op==='r')return again(id);if(!own(c))return toast(t('noperm'));if(op==='e')return again(null,id);
+  setTimeout(()=>modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('del')}</button><button value="no">${t('cancel')}</button></div>`,()=>{if(x.cm.some(k=>k.parentId===id))c.gone=true;else x.cm.splice(x.cm.indexOf(c),1);log('comdel','tasks',x);again()}))})}
+const done_=m=>{render();toast(m||t('saved'))};
+function edit(k,i){const e=E[k],x=i<0?null:e.a()[i],ok_=can(k,x);if(!ok_)return toast(t('noperm'));
+ if(ok_==='state')return modal(`<h2>${esc(x.t[L])}</h2><label>${t('state')}<select name="state">${['new','prog','rev','done'].map(v=>`<option value="${v}" ${v===x.state?'selected':''}>${t(v)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('cancel')}</button></div>`,(_,f)=>{x.state=f.state;if(f.state==='done')x.pct=100;log(f.state==='done'?'done':'upd',k,x);done_()});const v=x?e.get(x):{due:iso(0),start:iso(0),end:iso(30),time:'10:00',until:'11:00',cat:'meet',prio:'mid',state:k==='team'?'act':'new'};
+ modal(`<h2>${t(x?'edit':'add')}</h2>`+e.f().map(([n,y,o])=>`<label>${t(n==='title'?'name':n)}${y==='sel'?`<select name="${n}">${o.map(([a,b])=>`<option value="${a}" ${a==v[n]?'selected':''}>${esc(b)}</option>`).join('')}</select>`:y==='area'?`<textarea name="${n}" rows="2">${esc(v[n]??'')}</textarea>`:`<input name="${n}" type="${y||'text'}" value="${esc(v[n]??'')}" ${n==='title'?'required':''}>`}</label>`).join('')+`<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{const r=x||(k==='projects'?['','',0]:k==='cal'||k==='meet'?['','',0,'10:00','meet']:{});const old=x?{...v}:null;e.set(r,f);if(!x)e.a().push(r);log(!x?(k==='meet'||k==='cal'?'sch':'new'):f.state==='done'&&old.state!=='done'?'done':f.state==='cxl'&&old.state!=='cxl'?'cxl':k==='tasks'&&String(old.who)!==f.who?'asg':'upd',k,r);if(f.state==='cxl'&&!r.cxl)r.cxl=[D.me,Date.now()];done_()},f=>{const g=n=>f.elements.namedItem(n),n=g('title');if(!n.value.trim())return[n,t('need')];const a=g('time')||g('start'),b=g('until')||g('end');if(a&&b&&b.value<a.value)return[b,t('order')]})}
+function detail(k,i){const e=E[k],x=e.a()[i];if(!x)return;const v=e.get(x);
+ const rows=e.f().filter(f=>f[0]!=='title').map(([n,y,o])=>[n,y==='sel'?o.find(a=>a[0]==v[n])?.[1]:v[n]]).filter(r=>r[1]!==''&&r[1]!=null).map(([n,a])=>[n,esc(a)]);
+ const meet=(k==='cal'||k==='meet')&&x[4]==='meet';
+ modal(`<h2>${esc(e.name(x))}</h2><dl>${[...rows,...e.info(x),['history',history(k,x)]].map(([n,a])=>`<dt>${t(n)}</dt><dd>${a}</dd>`).join('')}</dl><div class="row"><button class="primary" value="edit">${t('edit')}</button>${meet?(x.st==='cxl'?'':`<button value="cxl">${t('a_cxl')}</button>`):e.keep?'':`<button value="del">${t('del')}</button>`}${k==='tasks'?`<button value="com">${t('comments')} (${x.cm?.length||0})</button>`:''}<button value="no">${t('close')}</button></div>`,a=>setTimeout(()=>{if(a==='com')comments(i);else if(a!=='edit'&&can(k,x)!==true)toast(t('noperm'));else if(a==='cxl')modal(`<h2>${t('a_cxl')}: ${esc(e.name(x))}?</h2><div class="row"><button class="primary" value="y">${t('a_cxl')}</button><button value="no">${t('close')}</button></div>`,()=>{x.st='cxl';x.cxl=[D.me,Date.now()];log('cxl','cal',x);done_()});else if(a==='edit')edit(k,i);else{const g=e.guard?.(x);if(g)return modal(`<h2>${esc(e.name(x))}</h2><p>${g}</p><div class="row"><button value="no">${t('close')}</button></div>`,()=>{});modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('del')}</button><button value="no">${t('cancel')}</button></div>`,()=>{const j=e.a().indexOf(x);if(j<0)return done_();e.cleanup?.(x);log('del',k,x);e.a().splice(j,1);done_(t('del')+' ✓')})}}))}
+const stats=a=>`<div class="stats">${a.map(([k,v])=>`<div class="card"><span class="muted">${t(k)}</span><b>${v}</b></div>`).join('')}</div>`;
+const chip=(f,g='f')=>`<button data-s="${g}:${f}" class="${S[g]===f?'primary':''}">${t(view==='cal'&&f==='late'?'end':view==='cal'&&f==='notes'?'rem':f)}</button>`;
+const title_=(k,i)=>`<button class="link" data-open="${k}:${i}">${esc(E[k].name(E[k].a()[i]))}</button>`;
+const pill=s=>`<span class="pill" style="--c:${C[s]||(s==='act'?'var(--ok)':'var(--muted)')}">${t(s)}</span>`;
+function gantt(){const sc=S.sc||'week',span={day:21,week:84,month:270}[sc],a=(S.g0||0)-Math.round(span/4),pos=o=>(o-a)/span*100;
+ const bar_=(s,e,c,txt)=>e<a||s>a+span?'':`<i style="inset-inline-start:${Math.max(0,pos(s))}%;width:${Math.max(1,Math.min(100,pos(e+1))-Math.max(0,pos(s)))}%;background:${c}" title="${txt}"></i>`;
+ const line=(label,bars)=>`<div class="gl"><div>${label}</div><div class="track">${bars}<b style="inset-inline-start:${pos(0)}%"></b></div></div>`;
+ const rows=P.map((p,pi)=>{if(S.gp&&S.gp!=='all'&&S.gp!==p.id)return '';const ts=api.tasks.map((x,i)=>[x,i]).filter(([x])=>x.projectId===p.id),ms=api.miles.map((m,i)=>[m,i]).filter(([m])=>m.projectId===p.id);
+  const task_=([x,i])=>{const late=x.state!=='done'&&x.due<0,dep=api.tasks.find(k=>k.id===x.dependsOn);return line(`${title_('tasks',i)}<div class="muted">${x.pct}% · ${t(late?'late':x.state)}${dep?' · '+t('dependsOn')+': '+esc(dep.t[L]):''}</div>`,bar_(x.s??x.due-7,x.due,late?'var(--bad)':x.state==='done'?'var(--ok)':x.due<=7?'var(--warn)':'var(--blue)',date(day(x.due))))};
+  return `<h2>${esc(p[L])}</h2>`+ms.map(([m,i])=>line(`◆ ${title_('miles',i)}<div class="muted">${date(day(m.d))} · ${t(m.state!=='done'&&m.d<0?'late':m.state)}</div>`,bar_(m.d,m.d,m.state==='done'?'var(--ok)':m.d<0?'var(--bad)':'var(--navy2)',m.n[L]))+ts.filter(([x])=>x.milestoneId===m.id).map(task_).join('')).join('')+ts.filter(([x])=>!ms.some(([m])=>m.id===x.milestoneId)).map(task_).join('')+(ts.length||ms.length?'':`<p class="muted">${t('nogantt')}</p>`)}).join('');
+ return `<div class="row"><select data-g="gp" style="width:auto"><option value="all">${t('projects')}: ${t('all')}</option>${P.map(p=>`<option value="${p.id}" ${S.gp===p.id?'selected':''}>${esc(p[L])}</option>`).join('')}</select>${['day','weekv','month'].map((k,n)=>{const v=['day','week','month'][n];return `<button data-s="sc:${v}" class="${sc===v?'primary':''}">${t(k)}</button>`}).join('')}<button data-s="g0:${(S.g0||0)-span/3}" aria-label="${t('past')}">‹</button><button data-s="g0:0">${t('today')}</button><button data-s="g0:${(S.g0||0)+span/3}" aria-label="${t('upcoming')}">›</button><button data-add="miles">${ic('plus')}${t('milestone')}</button></div><p class="muted">${date(day(a))} – ${date(day(a+span))}</p><div class="card scroll"><div class="gantt">${rows}</div></div>`}
+function items(){
+ if(view==='projects'&&S.m==='gantt')return gantt();
+ if(view==='notes'){const r=api.log.filter(l=>(!S.act||l.a===S.act)&&(!S.emp||l.employeeId===S.emp)&&(l.n.join(' ')+l.u.join(' ')).toLowerCase().includes(S.q.toLowerCase()));if(S.old)r.reverse();return card('activity',r.map(l=>`<p>${t('a_'+l.a)}: ${(j=>j<0?`<b>${esc(l.n[L])}</b>`:title_(l.k,j))(E[l.k]?E[l.k].a().findIndex(r=>r.id===l.id):-1)}<br><small class="muted">${l.u[L]} · ${when(l.ts)}</small></p>`).join('')||`<p class="muted">${t('nolog')}</p>`)}
+ const k=view==='space'||view==='flows'?'tasks':view,e=E[k],me=D.me[1];
+ let r=e.a().map((x,i)=>({x,i})).filter(({x})=>JSON.stringify([x,x.who,e.get(x).title]).toLowerCase().includes((S.q||(k==='tasks'?query:'')).toLowerCase()));
+ const F={mine:x=>x.who[1]===me,assigned:x=>x.who[1]!==me,done:x=>e.state(x)==='done',late:x=>e.state(x)==='late',open:x=>e.state(x)==='new',prog:x=>e.state(x)==='prog',upcoming:x=>x[2]>=0,past:x=>x[2]<0,high:x=>(k==='tasks'?x.prio:PX(P.indexOf(x)).prio)==='high',act:x=>x.on==='act',off:x=>x.on!=='act'};
+ if(S.f!=='all')r=r.filter(({x})=>F[S.f]?F[S.f](x):x.cat===S.f);
+ if(view==='meet')r=r.filter(o=>o.x[4]==='meet');
+ if(view==='kb')r=r.filter(o=>o.x.cat!=='res');
+ if(view==='space')r=r.filter(o=>o.x.who[1]===me);
+ const rank={high:0,mid:1,low:2};
+ if(S.sort)r.sort((a,b)=>{const g=o=>k==='projects'?PX(o.i):{end:o.x.due,prio:o.x.prio,st:o.x.state},A=g(a),B=g(b);return S.sort==='prio'?rank[A.prio]-rank[B.prio]:S.sort==='end'?A.end-B.end:String(k==='projects'?pst(a.i):A.st).localeCompare(k==='projects'?pst(b.i):B.st)});
+ if(k==='tasks'&&(S.m==='board'||view==='flows'))return `<div class="board">${['new','prog','rev','done'].map(c=>`<div><h2>${t(c)}</h2>${r.filter(o=>o.x.state===c||(c==='prog'&&o.x.state==='late')).map(o=>`<div class="card">${title_(k,o.i)}<div class="muted">${esc(P[o.x.p][L])} · ${o.x.who[L]}<br>${date(day(o.x.due))}</div><select data-move="${o.i}" aria-label="${t('state')}">${['new','prog','rev','done','late'].map(v=>`<option value="${v}" ${v===o.x.state?'selected':''}>${t(v)}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
+ if(S.m==='month'||view==='cal')return calendar();
+ if(!r.length)return `<div class="card empty"><span class="ico" style="--c:var(--blue)">${ic('search')}</span><p class="muted">${t('none')}</p></div>`;
+ return `<div class="${S.m==='list'&&k!=='team'&&k!=='depts'&&k!=='projects'?'rows':'tiles'}">${r.map(({x,i})=>{let sub='',extra='';
+  if(k==='tasks'){sub=[P[x.p][L],x.who[L],date(day(x.due)),x.desc].filter(Boolean).map(esc).join(' · ')+(x.cm?.length?' · '+t('comments')+': '+x.cm.length:'');extra=pill(x.prio)+pill(x.state)}
+  if(k==='projects'){const p=PX(i);sub=esc(p.desc||names()[p.owner][L])+' · '+date(day(p.start))+' – '+date(day(p.end));extra=pill(pst(i))+pill(p.prio)+bar(x[2])}
+  if(k==='depts'){const c=api.people.filter(m=>m.dept===i).length;sub=t('mgr')+': '+x.mgr[L]+' · '+t('team')+': '+c;extra=bar(x.perf)}
+  if(k==='team'){sub=esc(x.job[L])+' · '+esc(api.depts[x.dept].n[L])+'<br><bdi>'+esc(x.email)+'</bdi>';extra=`<span class="av">${esc(x.n[L][0])}</span>`+pill(x.on)+`<small>${t('load')}: ${api.tasks.filter(m=>m.who[1]===x.n[1]&&m.state!=='done').length}</small>`}
+  if(k==='cal'){sub=date(day(x[2]))+' · <bdi>'+x[3]+' - '+e.get(x).until+'</bdi>'+(x.place?' · '+esc(x.place):'');extra=pill(x.st||'sch')}
+  if(k==='docs'||k==='kb'){sub=x.owner[L]+' · '+date(day(x.d));extra=ic('docs')+`<span class="pill" style="--c:var(--blue)">${t(x.cat)}</span>`}
+  return `<article class="card">${title_(k,i)}<div class="muted">${sub}</div><div class="row">${extra}</div></article>`}).join('')}</div>`;
+}
+function reports(){const ts=api.tasks.filter(x=>(!S.from||iso(x.due)>=S.from)&&(!S.to||iso(x.due)<=S.to)&&(!S.st||S.st==='all'||x.state===S.st)&&(S.f==='all'||x.p==S.f)&&(S.d===undefined||S.d==='all'||api.people.find(p=>p.n[1]===x.who[1])?.dept==S.d));return ts}
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+function page(){
+ const m=$('#main'),v=view,head=`<div><small class="muted">MOHA / ${t(v)}</small><h1>${t(v)}</h1><p class="muted">${t('sample')}</p></div>`;
+ if(v==='settings'){m.innerHTML=head+`<section class="card row"><button data-act="lang">${t('lang')}</button><button data-act="theme">${t('theme')}</button><button data-act="reset">${t('reset')}</button></section><section class="card"><h2>${t('roles')}</h2><p class="muted">${t('sim')}</p><label>${t('actas')}<select id="as">${api.people.map(p=>`<option value="${p.id}" ${p.id===api.me?'selected':''}>${esc(p.n[L])} · ${t(p.role)}</option>`).join('')}</select></label>${api.people.map((p,n)=>`<label>${esc(p.n[L])}<select data-role="${n}" ${me().role==='admin'&&p.id!==api.me?'':'disabled'}>${['admin','mgr','emp'].map(r=>`<option value="${r}" ${p.role===r?'selected':''}>${t(r)}</option>`).join('')}</select></label>`).join('')}</section>`;return}
+ if(v==='reports'){const ts=reports(),st=['new','prog','rev','done','late'],ps=P.map((p,i)=>[p,i]).filter(([p,i])=>(!S.f||S.f==='all'||S.f==i)&&(!S.from||iso(PX(i).end)>=S.from)&&(!S.to||iso(PX(i).end)<=S.to));
+  const sel=(g,l,a)=>`<select data-g="${g}" style="width:auto"><option value="all">${t(l)}: ${t('all')}</option>${a.map(([i,n])=>`<option value="${i}" ${S[g]==i?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  const inp=g=>`<label>${t(g)}<input type="date" data-g="${g}" value="${S[g]||''}"></label>`;
+  m.innerHTML=head+`<div class="row">${inp('from')}${inp('to')}${sel('f','projects',opt(P))}${sel('d','depts',opt(api.depts.map(d=>d.n)))}${sel('st','state',keys(st))}<button data-act="csv">${t('export')}</button></div>`+stats([['total',ts.length],['rate',pct(ts.filter(x=>x.state==='done').length,ts.length)],['late',ts.filter(x=>x.state==='late').length],['projects',pct(ps.filter(([p])=>p[2]>=100).length,ps.length)]])+`<div class="two">${chartBox('status','r1')}${chartBox('load','r2')}${chartBox('monthly','r3')}${chartBox('progress','r4')}</div>`;
+  if(window.Chart){Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
+   const o={maintainAspectRatio:false,plugins:{legend:{position:'bottom',rtl:!L},tooltip:{rtl:!L}},scales:{x:{reverse:!L},y:{beginAtZero:true,position:L?'left':'right'}}};
+   const mk=(id,type,labels,data,label,color='#4778F5')=>charts_.push(new Chart($(id),{type,data:{labels,datasets:[{label,data,backgroundColor:color,borderColor:type==='line'?'#159B70':undefined,borderRadius:8}]},options:type==='doughnut'?{maintainAspectRatio:false,plugins:o.plugins}:o}));
+   const months=[...new Set(ts.map(x=>iso(x.due).slice(0,7)))].sort();
+   mk('#r1','doughnut',st.map(t),st.map(k=>ts.filter(x=>x.state===k).length),t('count'),['#98A4BA','#4778F5','#E5A13A','#159B70','#D94E5B']);
+   mk('#r2','bar',names().map(n=>n[L]),names().map(n=>ts.filter(x=>x.who[1]===n[1]&&x.state!=='done').length),t('load'));
+   mk('#r3','line',months.map(k=>date(new Date(k+'-01T00:00'),{month:'short',year:'2-digit'})),months.map(k=>ts.filter(x=>iso(x.due).startsWith(k)).length),t('tasks'));
+   mk('#r4','bar',ps.map(([p])=>p[L]),ps.map(([p])=>p[2]),'%','#159B70')}
+  return}
+ if(v==='notes'){m.innerHTML=head+`<div class="row"><input id="pq" type="search" placeholder="${t('find')}" value="${esc(S.q)}" style="max-width:260px"><select data-g="emp" style="width:auto"><option value="">${t('team')}: ${t('all')}</option>${api.people.map(p=>`<option value="${p.id}" ${S.emp===p.id?'selected':''}>${esc(p.n[L])}</option>`).join('')}</select><select data-g="act" style="width:auto"><option value="">${t('all')}</option>${['new','upd','done','asg','sch','cxl','del','com','comed','comdel'].map(a=>`<option value="${a}" ${S.act===a?'selected':''}>${t('a_'+a)}</option>`).join('')}</select><button data-s="old:${S.old?'':'1'}">${t(S.old?'oldest':'newest')}</button></div><div id="res">${items()}</div>`;return}
+ const k=v==='space'||v==='flows'?'tasks':v;
+ const filters={tasks:['all','mine','assigned','prog','done','late','open','high'],projects:['all','prog','done','open','late','high'],team:['all','act','off'],cal:['all','meet','late','notes'],meet:['all','upcoming','past'],docs:['all','policy','proc','guide','res','faq'],kb:['all','policy','proc','guide','faq']}[v]||[];
+ const modes=v==='cal'?['month','week','day']:v==='tasks'?['list','board','month']:v==='projects'?['grid','list','gantt']:[];
+ let top='';
+ if(v==='projects')top=stats([['total',P.length],...['prog','done','open','late'].map(f=>[f,P.filter((p,i)=>pst(i)===(f==='open'?'new':f)).length])]);
+ if(v==='depts')top=stats([['depts',api.depts.length],['team',api.people.length],['perf',Math.round(api.depts.reduce((a,d)=>a+d.perf,0)/(api.depts.length||1))+'%']]);
+ m.innerHTML=head+top+`<div class="row"><input id="pq" type="search" placeholder="${t('find')}" value="${esc(S.q)}" style="max-width:260px"><button class="primary" data-add="${k}">${ic('plus')}${t('add')}</button>${modes.map(x=>chip(x,'m').replace('>'+t(x)+'<','>'+(x==='week'?t('weekv'):t(x))+'<')).join('')}${k==='tasks'||k==='projects'?`<select data-g="sort" style="width:auto">${[['',t('sort')],['end',t('end')],['prio',t('prio')],['state',t('state')]].map(([a,b])=>`<option value="${a}" ${S.sort===a?'selected':''}>${b}</option>`).join('')}</select>`:''}</div><div class="row">${filters.map(f=>chip(f)).join('')}</div><div id="res">${items()}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-add],[data-s],[data-act=csv],[data-act=theme]');if(!b)return;const d=b.dataset;
+ if(d.open){const [k,i]=d.open.split(':');detail(k,+i)}
+ if(d.add)edit(view==='meet'?'meet':d.add,-1);
+ if(d.s){const [g,v]=d.s.split(':');S[g]=g==='day'||g==='g0'?Math.round(+v):v;render()}
+ if(d.act==='theme'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';render()}
+ if(d.act==='csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['title','state','due'].map(t),...reports().map(x=>[x.t[L],t(x.state),iso(x.due)])].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='moha-report.csv';a.click()}
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.g){S[d.g]=e.target.value;render()}if(d.move!==undefined){const x=api.tasks[d.move];if(!can('tasks',x)){render();return toast(t('noperm'))}x.state=e.target.value;log(x.state==='done'?'done':'upd','tasks',x);if(x.state==='done')x.pct=100;else if(x.pct===100)x.pct=50;done_()}});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){S.q=e.target.value;$('#res').innerHTML=items()}});
+
+/* ---- Phase 4: calendar ---- */
+function calendar(){
+ const sel=S.day||0,d0=day(sel),mode=S.m==='week'||S.m==='day'?S.m:'month';
+ const at=d=>off(d.toLocaleDateString('en-CA')),q=S.q.toLowerCase(),hit=(k,x)=>E[k].name(x).toLowerCase().includes(q);
+ const ev=api.events.map((x,i)=>({o:x[2],k:'cal',i,c:x[4],x})).filter(a=>(S.f==='all'||a.c===S.f)&&hit('cal',a.x));
+ const due=S.f==='all'?[...api.tasks.map((x,i)=>({o:x.due,k:'tasks',i,c:'tasks',x})),...(view==='tasks'?[]:P.map((x,i)=>({o:PX(i).end,k:'projects',i,c:'projects',x})))].filter(a=>hit(a.k,a.x)):[];
+ const all=view==='tasks'?due:[...ev,...due],chipEv=a=>`<div class="ev ${a.c}${a.x.st==='cxl'?' cxl':''}">${title_(a.k,a.i)}</div>`;
+ const step=n=>mode==='month'?at(new Date(d0.getFullYear(),d0.getMonth()+n,1)):sel+n*(mode==='week'?7:1);
+ const nav=`<div class="row"><button data-s="day:${step(-1)}" aria-label="${t('past')}">‹</button><button data-s="day:0">${t('today')}</button><button data-s="day:${step(1)}" aria-label="${t('upcoming')}">›</button><h2>${date(d0,mode==='month'?{month:'long',year:'numeric'}:{weekday:'long',day:'numeric',month:'long'})}</h2></div>`;
+ if(mode==='month'){const first=new Date(d0.getFullYear(),d0.getMonth(),1),len=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate();
+  let h='<div></div>'.repeat(first.getDay());
+  for(let n=1;n<=len;n++){const o=at(new Date(first.getFullYear(),first.getMonth(),n));h+=`<div class="${o?'':'now'}"><small>${n}</small>${all.filter(a=>a.o===o).map(chipEv).join('')}</div>`}
+  return nav+`<div class="scroll"><div class="month">${[0,1,2,3,4,5,6].map(i=>`<b>${date(new Date(2026,0,4+i),{weekday:'short'})}</b>`).join('')}${h}</div></div>`}
+ const days=mode==='day'?[sel]:[0,1,2,3,4,5,6].map(i=>sel-d0.getDay()+i),hr=v=>{const [h,m]=v.split(':');return +h+m/60},now=new Date();
+ const cols=days.map(o=>{let last=0,lane=0;const list=ev.filter(a=>a.o===o).sort((a,b)=>hr(a.x[3])-hr(b.x[3]));
+  return `<div><b>${date(day(o),{weekday:'short',day:'numeric'})}</b><div class="allday">${due.filter(a=>a.o===o).map(chipEv).join('')}</div><div class="hours">${list.map(a=>{const s=hr(a.x[3]),e=Math.max(s+.5,hr(E.cal.get(a.x).until));lane=s<last?lane+1:0;last=Math.max(last,e);return `<div class="slot ev ${a.c}${a.x.st==='cxl'?' cxl':''}" style="top:${s*40}px;height:${(e-s)*40}px;inset-inline-start:${lane*28}%">${title_('cal',a.i)}<small><bdi>${a.x[3]}</bdi></small></div>`}).join('')}${o?'':`<i class="nowline" style="top:${(now.getHours()+now.getMinutes()/60)*40}px"></i>`}</div></div>`}).join('');
+ return nav+`<div class="scroll"><div class="week" style="grid-template-columns:44px repeat(${days.length},minmax(${days.length>1?110:200}px,1fr))"><div><b>&nbsp;</b><div class="allday"></div><div class="hours">${[...Array(24).keys()].map(h=>`<small style="position:absolute;top:${h*40}px">${h}:00</small>`).join('')}</div></div>${cols}</div></div>`;
+}
+/* ---- Phase 4: persistence (this browser only) ---- */
+X('sch:مجدول:Scheduled;run:جارٍ:In progress;cxl:ملغى:Cancelled;until:وقت الانتهاء:End time;by:ألغاه:Cancelled by;at:وقت الإلغاء:Cancelled at;history:سجل النشاط:Activity history;nocom:لا توجد تعليقات بعد:No comments yet;write:اكتب تعليقاً:Write a comment;need:هذا الحقل مطلوب:This field is required;order:النهاية قبل البداية:End is before start;from:من:From;to:إلى:To;week:من الأسبوع الماضي:vs last week;nolog:لا يوجد نشاط مسجل بعد:No activity recorded yet;newest:الأحدث أولاً:Newest first;oldest:الأقدم أولاً:Oldest first;reset:إعادة البيانات التجريبية:Reset demo data;full:تعذر الحفظ في المتصفح:Could not save in this browser');
+X('day:يوم:Day');D.weekv=['أسبوع','Week'];
+X('a_new:إنشاء:Created;a_upd:تحديث:Updated;a_done:إكمال:Completed;a_asg:إسناد:Assigned;a_sch:جدولة اجتماع أو حدث:Scheduled;a_cxl:إلغاء الاجتماع:Cancel meeting;a_del:حذف:Deleted;a_com:تعليق:Commented;a_comed:تعديل تعليق:Edited comment;a_comdel:حذف تعليق:Deleted comment');
+api.log=[];
+const KEY='moha-v4',today=()=>Math.round(new Date().setHours(0,0,0,0)/864e5);
+const pack=a=>a.map(r=>({v:[...r],o:Object.fromEntries(Object.entries(r).filter(([k])=>isNaN(k)))})),unpack=a=>a.map(r=>Object.assign(r.v,r.o));
+function save(){try{localStorage.setItem(KEY,JSON.stringify({schema:5,day:today(),L,theme:document.documentElement.dataset.theme||'',api:{...api,events:pack(api.events)},P:pack(P)}))}catch{if(!save.warned){save.warned=1;toast(t('full'))}}}
+try{const raw=localStorage.getItem(KEY),z=JSON.parse(raw);if(z){if(!z.schema)localStorage.setItem(KEY+'-backup',raw);
+ if(!['tasks','acts','events','depts','people','docs','log'].every(k=>Array.isArray(z.api[k])))throw 0;
+ const events=unpack(z.api.events),projects=unpack(z.P),gap=today()-z.day;
+ z.api.tasks.forEach(x=>{x.due-=gap;x.made=(x.made??-7)-gap;if(x.s!=null)x.s-=gap});(z.api.miles||[]).forEach(m=>m.d-=gap);events.forEach(e=>e[2]-=gap);z.api.acts.forEach(a=>a[2]-=gap);z.api.docs.forEach(x=>x.d-=gap);projects.forEach(p=>{if(p.x){p.x.start-=gap;p.x.end-=gap}});
+ Object.assign(api,z.api,{events});P.splice(0,P.length,...projects);L=z.L?1:0;if(z.theme)document.documentElement.dataset.theme=z.theme}}catch{try{localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY));localStorage.removeItem(KEY)}catch{}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=reset]')&&(me().role==='admin'||toast(t('noperm'))))modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('reset')}</button><button value="no">${t('cancel')}</button></div>`,()=>{try{localStorage.removeItem(KEY)}catch{}location.reload()})});
+
+/* ---- Phase 5: stable IDs, roles ---- */
+X('title_en:الاسم بالإنجليزية:English name;department:الإدارة:Department;status:الحالة:Status');
+X('reply:رد:Reply;edited:معدّل:edited;gone:تم حذف هذا التعليق:This comment was deleted;noperm:دورك لا يسمح بهذا الإجراء:Your role does not allow this;milestone:معلم:Milestone;milestoneId:المعلم:Milestone;dependsOn:يعتمد على:Depends on;projectId:المشروع:Project;nogantt:لا توجد مهام أو معالم بعد:No tasks or milestones yet;gantt:الخط الزمني:Timeline;roles:الأدوار والصلاحيات:Roles and permissions;sim:محاكاة داخل المتصفح فقط وليست حماية حقيقية:Browser-only simulation, not real security;actas:تجربة المنصة بصفة:Try the platform as;admin:مدير النظام:Administrator;mgr:المدير:Manager;emp:موظف:Employee');
+I.miles=I.projects;api.miles=api.miles||[];
+const newId=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const me=()=>api.people.find(p=>p.id===api.me)||api.people[0];
+function rel(o,key,idKey,list){if(Object.getOwnPropertyDescriptor(o,key)?.get)return;const had=key in o,v=o[key];delete o[key];
+ Object.defineProperty(o,key,{configurable:true,
+  get:()=>{const a=list(),i=a.findIndex(r=>r.id===o[idKey]);return key==='who'||key==='mgr'||(key==='owner'&&!o.asIndex)?a[i]?.n||['—','—']:i},
+  set:n=>{const a=list();o[idKey]=(Array.isArray(n)?a.find(r=>r.n[1]===n[1]):a[n])?.id||null}});
+ if(had)o[key]=v}
+function hydrate(){
+ [api.people,api.depts,api.tasks,api.docs,api.events,P,api.miles].forEach(a=>a.forEach(x=>x.id=x.id||newId()));
+ api.people.forEach((p,i)=>{p.role=p.role||['admin','mgr','emp','emp'][i]||'emp';rel(p,'dept','departmentId',()=>api.depts)});
+ api.depts.forEach(d=>rel(d,'mgr','managerId',()=>api.people));
+ api.tasks.forEach(x=>{rel(x,'who','assigneeId',()=>api.people);rel(x,'p','projectId',()=>P);
+  x.cm?.forEach(c=>{if(!c.id){c.id=newId();c.taskId=x.id;c.parentId=null;c.authorId=api.people.find(p=>p.n[1]===c.u?.[1])?.id}})});
+ api.docs.forEach(d=>rel(d,'owner','ownerId',()=>api.people));
+ P.forEach((p,i)=>{const m=PX(i);m.asIndex=true;rel(m,'owner','ownerId',()=>api.people)});
+ api.log.forEach(l=>{l.aid=l.aid||newId();l.employeeId=l.employeeId||api.people.find(p=>p.n[1]===l.u?.[1])?.id});
+ api.me=me().id;D.me=me().n;D.hello=['مرحباً بك، '+me().n[0],'Welcome back, '+me().n[1]];
+}
+const can=(k,x)=>{const u=me();if(u.role==='admin')return true;if(k==='team')return x===u;if(u.role==='mgr')return k!=='depts'||(!!x&&x.id===u.departmentId);return k==='tasks'&&x&&x.assigneeId===u.id?'state':false};
+hydrate();
+document.addEventListener('change',e=>{if(e.target.id==='as'){api.me=e.target.value;hydrate();shell();toast(t('saved'))}const r=e.target.dataset.role;if(r!==undefined&&me().role==='admin'){api.people[r].role=e.target.value;done_()}});
+
+/* Phase 6 / Stage 1: visible (not silent) failure instead of a frozen-looking UI */
+addEventListener('error',e=>{console.error('MOHA:',e.error||e.message);toast(L?'Unexpected error. Your last action may not have completed.':'حدث خطأ غير متوقع، وقد لا يكون آخر إجراء قد اكتمل.')});
+addEventListener('unhandledrejection',e=>{console.error('MOHA:',e.reason);toast(L?'Unexpected error. Your last action may not have completed.':'حدث خطأ غير متوقع، وقد لا يكون آخر إجراء قد اكتمل.')});
+
+/* ---- Events ---- */
+document.addEventListener('click',e=>{
+ document.querySelectorAll('.dd').forEach(d=>{if(!d.contains(e.target))d.open=false});
+ const b=e.target.closest('[data-view],[data-filter],[data-act],[data-task]');if(!b)return;
+ const {view:v,act,filter:f,i}=b.dataset,app=$('#app');
+ if(v){view=v;query='';S={q:'',f:'all',m:v==='projects'?'grid':'list',sort:'',mo:0};app.classList.remove('open');shell();scrollTo(0,0)}
+ if(f){filter=f;render()}
+ if(act==='lang'){L=1-L;shell()}
+ if(act==='side')app.classList.toggle(innerWidth<=800?'open':'mini');
+ if(act==='close')app.classList.remove('open');
+ if(act==='new')openForm(+i);
+ if(b.dataset.task)detail('tasks',+b.dataset.task);
+});
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;query=e.target.value;if(view!=='tasks'){view='tasks';document.querySelectorAll('aside [data-view]').forEach(b=>b.removeAttribute('aria-current'));$('aside [data-view=tasks]').setAttribute('aria-current','page')}render()});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();$('#q').focus()}
+ if(e.key==='Escape'){$('#app').classList.remove('open');document.querySelectorAll('.dd').forEach(d=>d.open=false)}
+});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
+$('#main').innerHTML='<div class="skel"></div><div class="skel"></div>';
+Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(shell);
+</script>
+
+<style id="moha-ai-style">
+#moha-ai-fab{position:fixed;z-index:30;inset-inline-end:24px;bottom:24px;border:0;border-radius:999px;background:#4778F5;color:#fff;padding:13px 18px;box-shadow:0 12px 35px #111c3540;font-weight:700}
+#moha-ai-panel{position:fixed;z-index:31;inset-inline-end:24px;bottom:86px;width:min(410px,calc(100vw - 28px));height:min(610px,calc(100vh - 120px));display:none;grid-template-rows:auto 1fr auto;background:var(--surface,#fff);border:1px solid var(--line,#e9edf4);border-radius:18px;box-shadow:0 24px 70px #0b122455;overflow:hidden}
+#moha-ai-panel.open{display:grid}
+#moha-ai-head{padding:13px 16px;background:var(--navy,#111c35);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#moha-ai-head button{background:#ffffff18;border:1px solid #ffffff30;color:#fff}
+#moha-ai-feed{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.moha-ai-msg{max-width:90%;padding:10px 12px;border-radius:14px;white-space:pre-wrap;line-height:1.7;font-size:13px}
+.moha-ai-msg.user{align-self:flex-start;background:var(--soft,#edf3ff)}
+.moha-ai-msg.bot{align-self:flex-end;background:var(--bg,#f6f8fc);border:1px solid var(--line,#e9edf4)}
+.moha-ai-draft{border:1px solid var(--blue,#4778f5);border-radius:12px;padding:12px;display:grid;gap:8px}
+.moha-ai-actions{display:flex;gap:8px;flex-wrap:wrap}
+.moha-ai-actions button{min-height:34px}
+#moha-ai-compose{padding:12px;border-top:1px solid var(--line,#e9edf4);display:grid;grid-template-columns:1fr auto;gap:8px}
+#moha-ai-compose textarea{min-height:44px;max-height:100px;resize:vertical}
+#moha-ai-compose button{align-self:end}
+#moha-ai-footnote{font-size:11px;color:var(--muted,#66728a);padding:0 12px 10px}
+@media(max-width:600px){#moha-ai-fab{inset-inline-end:14px;bottom:14px}#moha-ai-panel{inset-inline:8px;bottom:72px;width:auto;height:min(72vh,620px)}}
+</style>
+<button id="moha-ai-fab" type="button" aria-label="مساعد MOHA">✦ مساعد MOHA</button>
+<section id="moha-ai-panel" aria-label="مساعد MOHA" dir="auto">
+  <div id="moha-ai-head"><strong>✦ MOHA AI Assistant</strong><button id="moha-ai-close" type="button">إغلاق</button></div>
+  <div id="moha-ai-feed" aria-live="polite">
+    <div class="moha-ai-msg bot">مرحباً! أستطيع مساعدتك في الاستفسار عن المهام وتسجيل تحديثات العمل. سجّل الدخول أولاً لاستخدام بياناتك وصلاحياتك.</div>
+  </div>
+  <div>
+    <div id="moha-ai-footnote">لن يتم تعديل أي معاملة قبل عرض التحديث وطلب تأكيدك.</div>
+    <form id="moha-ai-compose">
+      <textarea id="moha-ai-input" rows="2" placeholder="اسأل عن معاملة أو اكتب تحديثاً أنجزته..." required></textarea>
+      <button class="primary" type="submit">إرسال</button>
+    </form>
+  </div>
+</section>
+<script src="/static/tasks-sync.js"></script>
+<script src="/static/collab-ui.js"></script>
+<script id="moha-ai-client">
+(()=> {
+ const fab=document.getElementById('moha-ai-fab'),panel=document.getElementById('moha-ai-panel');
+ const feed=document.getElementById('moha-ai-feed'),form=document.getElementById('moha-ai-compose');
+ const input=document.getElementById('moha-ai-input'),close=document.getElementById('moha-ai-close');
+ let csrf=null, activeDraft=null;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function add(text,who='bot'){const d=document.createElement('div');d.className='moha-ai-msg '+who;d.textContent=text;feed.appendChild(d);feed.scrollTop=feed.scrollHeight;return d}
+ async function init(){try{const r=await fetch('/api/auth/me');const j=await r.json();csrf=j.csrf_token||null;if(!j.authenticated)add('تنبيه: لم تسجّل الدخول بعد. افتح صفحة تسجيل الدخول ثم عُد للمساعد.');else add('أهلاً '+(j.user.name||'')+'، يمكنك الاستفسار عن أعمالك أو إرسال تحديث.')}catch{add('تعذر الاتصال بالخادم. شغّل MOHA Backend ثم أعد المحاولة.')}}
+ fab.addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))input.focus()});
+ close.addEventListener('click',()=>panel.classList.remove('open'));
+ async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf||''},body:JSON.stringify(data)});const j=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok)throw new Error(j.error||'تعذر تنفيذ الطلب');return j}
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const message=input.value.trim();if(!message)return;
+  add(message,'user');input.value='';const wait=add('جاري تحليل طلبك والوصول إلى البيانات المصرّح بها…');
+  try{const j=await post('/api/assistant/chat',{message});wait.remove();add(j.answer||'تم استلام طلبك.');
+   if(j.draft){activeDraft=j.draft.id;const card=document.createElement('div');card.className='moha-ai-draft';
+    card.innerHTML='<strong>التحديث المقترح</strong><div>'+esc(j.draft.task_title)+'</div><div>'+esc(j.draft.summary)+'</div><div class="moha-ai-actions"><button class="primary" data-confirm="'+esc(j.draft.id)+'">تأكيد التحديث</button><button data-cancel="'+esc(j.draft.id)+'">إلغاء</button></div>';
+    feed.appendChild(card);feed.scrollTop=feed.scrollHeight;
+   }
+  }catch(err){wait.remove();add(err.message)}
+ });
+ feed.addEventListener('click',async e=>{
+  const yes=e.target.closest('[data-confirm]'),no=e.target.closest('[data-cancel]');
+  if(!yes&&!no)return;const id=(yes||no).dataset[yes?'confirm':'cancel'];
+  try{
+   if(yes){const j=await post('/api/assistant/confirm',{draft_id:id});add(j.message||'تم التعامل مع التحديث.');}
+   else{await post('/api/assistant/cancel',{draft_id:id});add('تم إلغاء التحديث المقترح.')}
+   (yes||no).closest('.moha-ai-draft').remove();activeDraft=null;
+  }catch(err){add(err.message)}
+ });
+ init();
+})();
+</script>
+
+</body>
+</html>

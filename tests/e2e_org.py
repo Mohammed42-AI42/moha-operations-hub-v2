@@ -1,0 +1,23 @@
+exec(open('tests/e2e_roles.py').read().split("with sync_playwright()")[0].replace('5078','5079'))
+from backend.app import Project,Milestone
+def one(model,**kw):
+    with app.app_context(): return model.query.filter_by(**kw).first()
+with sync_playwright() as p:
+    b=p.chromium.launch();errs=[];pg=b.new_page()
+    pg.route('**/cdnjs.cloudflare.com/**',lambda r:r.fulfill(body='window.Chart=class{destroy(){}};Chart.defaults={font:{}}',content_type='application/javascript'))
+    pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'Security Policy' in m.text and errs.append(m.text[:150]));pg.on('dialog',lambda d:d.accept())
+    pg.goto('http://127.0.0.1:5079/login');pg.fill('[name=email]','admin@x');pg.fill('[name=password]','x'*12);pg.click('button');pg.wait_for_timeout(2500)
+    def run(js): pg.evaluate(js+';render()');pg.wait_for_timeout(1800)
+    run("api.depts.push({id:'nd',n:['جديدة','New'],desc:'',perf:0})");print('dept create',bool(one(Department,ext_id='nd')))
+    run("P.push(Object.assign(['مشروع','Proj',10],{id:'np'}));PX(P.length-1)");print('project create',bool(one(Project,ext_id='np')))
+    run("const i=P.findIndex(x=>x.id==='np');P[i][2]=55");print('project progress',one(Project,ext_id='np').progress)
+    run("api.people.find(x=>x.email==='emp@x').job=['محلل','Analyst']");print('job',one(User,email='emp@x').job_title)
+    for v in pg.evaluate("NAV.map(n=>n[0])"): pg.evaluate(f"view='{v}';shell()")
+    pg.evaluate("view='projects';shell()");pg.click('[data-add]');pg.fill('dialog [name=title]','من النموذج');pg.keyboard.press('Enter');pg.wait_for_timeout(2000);print('project via form',bool(one(Project,name='من النموذج')))
+    run("api.miles.push({id:'ui-ms',n:['مرحلة','M'],projectId:'np',d:5,state:'new'})");print('milestone create',bool(one(Milestone,ext_id='ui-ms')))
+    pg.set_viewport_size({'width':390,'height':800});pg.goto('http://127.0.0.1:5079/admin');pg.wait_for_timeout(1500);print('admin overflow px',pg.evaluate('document.documentElement.scrollWidth-innerWidth'))
+    row=pg.locator('[data-email="emp@x"]');row.locator('input').fill('brand-new-pass-1');row.get_by_text('تعيين كلمة المرور').click();pg.wait_for_timeout(1500)
+    print('password set via UI',one(User,email='emp@x').check_password('brand-new-pass-1'),'| log rows',pg.locator('#log .row').count()>0)
+    pg.goto('http://127.0.0.1:5079/');pg.wait_for_timeout(1500)
+    pg.reload();pg.wait_for_timeout(2500);print('after reload',pg.evaluate("P.filter(x=>x.id==='np')[0]?.[2]"),'errors',errs[:3]);b.close()
+srv.shutdown()

@@ -1,0 +1,16 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة MOHA</title>
+<style>body{font-family:Alexandria,Tahoma,sans-serif;background:#f4f6fb;color:#12203a;margin:0;padding:16px}section{background:#fff;border-radius:16px;padding:16px;margin:0 auto 16px;max-width:900px}button{background:#4778f5;color:#fff;border:0;border-radius:9px;padding:8px 12px;margin:2px}input,select{padding:8px;border:1px solid #ccd3e0;border-radius:9px;max-width:100%}.row{border-top:1px solid #eee;padding:8px 0;overflow-wrap:anywhere}a{color:#4778f5}</style>
+<section><a href="/">→ العودة إلى MOHA</a><h2>حسابات الموظفين</h2><div id="users"></div></section>
+<section><h2>سجل النشاط</h2><input id="q" placeholder="بحث"> <select id="kind"><option value="">الكل</option><option>tasks</option><option>users</option><option>departments</option><option>projects</option><option>milestones</option></select><div id="log"></div></section>
+<script>
+let csrf;const $=i=>document.getElementById(i),el=(t,x,p)=>{const n=document.createElement(t);n.textContent=x;p.append(n);return n};
+const call=async(u,m='GET',d)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:d&&JSON.stringify(d)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||r.status);return j};
+async function users(){$('users').textContent='';for(const u of (await call('/api/bootstrap')).users){
+ const r=el('div','',$('users'));r.className='row';r.dataset.email=u.email;el('b',u.name+' · '+u.email+' · '+(u.active?'مفعّل':'معطّل')+' ',r);
+ const p=el('input','',r);p.type='password';p.autocomplete='new-password';p.placeholder='كلمة مرور جديدة (12+)';
+ const act=(label,body)=>el('button',label,r).onclick=async()=>{try{await call('/api/org/users/'+u.id,'PATCH',{version:u.version,...body()});alert('تم');users();log()}catch(e){alert(e.message)}};
+ act('تعيين كلمة المرور',()=>({password:p.value}));act(u.active?'تعطيل':'تفعيل',()=>({active:!u.active}));}}
+async function log(){const d=await call('/api/activity?q='+encodeURIComponent($('q').value)+'&kind='+$('kind').value);$('log').textContent='';for(const a of d.activity){const r=el('div',a.at.slice(0,16).replace('T',' ')+' · '+a.actor+' · '+a.action+' · '+a.kind+' #'+a.object+' · '+a.changes,$('log'));r.className='row'}}
+$('q').oninput=$('kind').onchange=log;
+(async()=>{csrf=(await call('/api/auth/me')).csrf_token;await users();await log()})();
+</script></html>

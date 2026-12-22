@@ -1,0 +1,37 @@
+## SQLite
+tests/test_assistant.py::test_confirm_writes PASSED                      [  6%]
+tests/test_assistant.py::test_other_user_cannot_confirm PASSED           [ 13%]
+tests/test_assistant.py::test_100_percent_requests_approval_once PASSED  [ 20%]
+tests/test_assistant.py::test_stale_draft_rejected PASSED                [ 26%]
+tests/test_assistant.py::test_manager_without_department_sees_nothing PASSED [ 33%]
+tests/test_assistant.py::test_deactivated_user_loses_session PASSED      [ 40%]
+tests/test_assistant.py::test_provider_down_falls_back PASSED            [ 46%]
+tests/test_assistant.py::test_model_cannot_touch_hidden_task PASSED      [ 53%]
+tests/test_stage41.py::test_approval_flow PASSED                         [ 60%]
+tests/test_stage41.py::test_no_self_approval_and_scope PASSED            [ 66%]
+tests/test_stage41.py::test_auth_and_stale_writes PASSED                 [ 73%]
+tests/test_stage41.py::test_migration_rollback_and_duplicate PASSED      [ 80%]
+tests/test_tasks.py::test_crud_permissions_audit PASSED                  [ 86%]
+tests/test_tasks.py::test_comment_author_enforced PASSED                 [ 93%]
+tests/test_tasks.py::test_migration PASSED                               [100%]
+============================== 15 passed in 9.55s ==============================
+## PostgreSQL 16
+15 passed in 10.73s
+## Browser, three roles
+offline: غير متصل — بانتظار: 1 | server 0
+online: 40 ✓ متزامن
+conflict: 70 ⚠ تعارض: 1
+resolved: 60
+rejected: in_progress
+employee sees: الإشعارات (1)
+emp390 overflow px 0
+mgr390 overflow px 0
+admin1280 overflow px 0
+errors []
+## Browser, migration and CRUD
+migrated 5 backup True
+create 6
+update in_progress
+delete 5
+after quick create 6
+after reload 6 errors []

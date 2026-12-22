@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: moha-modern-operations-hub
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /login
+    envVars:
+      - key: MOHA_SECRET_KEY
+        generateValue: true
+      - key: MOHA_HTTPS
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: moha-postgres
+          property: connectionString
+      - key: MOHA_AI_PROVIDER
+        value: none
+      - key: MOHA_AUTO_INIT_DB
+        value: "1"
+      - key: MOHA_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: MOHA_BOOTSTRAP_ADMIN_NAME
+        sync: false
+      - key: MOHA_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+databases:
+  - name: moha-postgres
+    databaseName: moha
+    user: moha

@@ -1,0 +1,30 @@
+## SQLite
+19 passed in 12.62s
+## PostgreSQL 16
+19 passed in 13.64s
+## e2e_org
+dept create True
+project create True
+project progress 55
+job محلل
+project via form True
+after reload 55 errors []
+## e2e_roles
+offline: غير متصل — بانتظار: 1 | server 0
+online: 40 ✓ متزامن
+conflict: 70 ⚠ تعارض: 1
+resolved: 60
+rejected: in_progress
+employee sees: الإشعارات (1)
+emp390 overflow px 0
+mgr390 overflow px 0
+admin1280 overflow px 0
+errors []
+## e2e_browser
+migrated 5 backup True
+create 6
+update in_progress
+delete 5
+after quick create 6
+after reload 6 errors []
+## Upgrade from Stage 4.1: SQLite and PostgreSQL kept project and department rows (version=1)

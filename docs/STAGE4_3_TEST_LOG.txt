@@ -1,0 +1,45 @@
+## SQLite
+23 passed in 15.81s
+## PostgreSQL 16
+23 passed in 17.75s
+## CLI backup/restore
+Backup written and verified: /tmp/cli.json
+Error: Valid backup (1 rows). Re-run with --yes to replace ALL data.
+RESTORED sqlite ['keep']
+Backup written and verified: /tmp/cli.json
+Error: Valid backup (1 rows). Re-run with --yes to replace ALL data.
+RESTORED postgresql ['keep']
+## e2e_org
+dept create True
+project create True
+project progress 55
+job محلل
+project via form True
+milestone create True
+admin overflow px 0
+password set via UI True | log rows True
+after reload 55 errors []
+## e2e_roles
+offline: غير متصل — بانتظار: 1 | server 0
+online: 40 ✓ متزامن
+conflict: 70 ⚠ تعارض: 1
+resolved: 60
+rejected: in_progress
+employee sees: الإشعارات (1)
+emp390 overflow px 0
+mgr390 overflow px 0
+admin1280 overflow px 0
+errors []
+## e2e_browser
+DIALOG ترحيل مهام هذا المتصفح إلى الخادم؟ ستُنزّل نسخة احتياطية أولاً.
+DIALOG معاينة الترحيل (لن تُستبدل بيانات الخادم)
+حقول ستُملأ: 25
+ستُنشأ: 
+تعارضات (تبقى قيمة الخادم): users demo user: name، users sara: name، users khalid: name، users noura: name
+لن تُستورد: 
+migrated 5 backup True
+create 6
+update in_progress
+delete 5
+after quick create 6
+after reload 6 errors []
