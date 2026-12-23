@@ -265,7 +265,7 @@ function openForm(i){
 
 function openTask(n){
  const x=api.tasks[n];if(!x)return;
- modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${(x.assigneeIds?.length?x.assigneeIds.map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean):[x.who[L]]).map(esc).join('، ')}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
+ modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${(x.assigneeIds?.length?x.assigneeIds.map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean):[x.who[L]]).map(esc).join('، ')}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<div class="row"><button type="button" data-workflow="${n}">سير المعاملة / Workflow</button></div><label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
 }
 
 /* ---- Phase 3: workspace pages ---- */
@@ -522,6 +522,35 @@ document.addEventListener('keydown',e=>{
 });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render());
 $('#main').innerHTML='<div class="skel"></div><div class="skel"></div>';
+async function showWorkflow(n){
+ const task=api.tasks[n];if(!task||!task.id)return;
+ const who=await fetch('/api/auth/me',{credentials:'same-origin'}).then(r=>r.json());
+ const headers={'Content-Type':'application/json','X-CSRFToken':who.csrf_token||''};
+ const req=async(method,url,data)=>{const r=await fetch(url,{method,credentials:'same-origin',headers,body:data?JSON.stringify(data):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'تعذر تنفيذ الطلب');return j};
+ const url='/api/tasks/'+encodeURIComponent(task.id)+'/workflow';
+ try{
+  let w=(await req('GET',url)).workflow;
+  if(!w.stages.length&&(me().role==='admin'||me().role==='mgr')){
+   const people=api.people.filter(p=>p.on!=='off'&&p.role!=='admin');
+   const opts=people.map(p=>p.id+' = '+p.n[L]).join('\n');
+   const raw=prompt('أدخل معرفات الموظفين بالترتيب، وافصل بينها بفاصلة:\n'+opts);if(raw===null)return;
+   const ids=raw.split(',').map(x=>x.trim()).filter(Boolean);if(!ids.length)return toast('حدد موظفًا واحدًا على الأقل');
+   w=(await req('PUT',url,{stages:ids.map((id,i)=>({employee_id:id,title:'المرحلة '+(i+1)}))})).workflow;
+  }
+  const lines=w.stages.map(s=>s.seq+'. '+s.employee+' — '+s.status+' — '+s.progress+'%'+(s.received_at?' — استلام: '+new Date(s.received_at).toLocaleString():'')+(s.forwarded_at?' — تحويل: '+new Date(s.forwarded_at).toLocaleString():'')+(s.note?'\n   ملاحظة: '+s.note:''));
+  alert('نسبة المعاملة: '+w.progress+'%\n\n'+(lines.join('\n')||'لم يتم إعداد مراحل لهذه المعاملة بعد.'));
+  const mine=w.stages.find(s=>s.status==='active'&&s.employee_id===who.user?.ext);
+  if(mine){
+   const pct=prompt('نسبة إنجاز مرحلتك (0-100):',String(mine.progress));if(pct===null)return;const value=Number(pct);
+   if(!Number.isInteger(value)||value<0||value>100)return toast('أدخل نسبة صحيحة من 0 إلى 100');
+   const note=prompt('ملاحظات الإنجاز:',mine.note||'');
+   w=(await req('PATCH',url+'/stages/'+mine.id,{progress:value,note:note||''})).workflow;
+   if(value===100&&confirm('اكتملت مرحلتك. هل تريد تحويل المعاملة للموظف التالي؟'))w=(await req('POST',url+'/stages/'+mine.id+'/forward',{note:note||''})).workflow;
+   alert('تم حفظ التحديث. نسبة المعاملة: '+w.progress+'%');
+  }
+ }catch(e){toast(e.message)}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-workflow]');if(b){e.preventDefault();showWorkflow(Number(b.dataset.workflow));}});
 Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(shell);
 </script>
 
