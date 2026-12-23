@@ -240,7 +240,7 @@ def register(app):
         projects = m.Project.query.filter(m.Project.deleted_at.is_(None))
         if u.role != "admin":
             used = db.session.query(m.Task.project_id).filter(m.Task.deleted_at.is_(None), m.Task.project_id.isnot(None),
-                (m.Task.department_id == own) if u.role == "manager" else (m.Task.assignee_id == u.id))
+                (m.Task.department_id == own) if u.role == "manager" else db.or_(m.Task.assignee_id == u.id, m.Task.assignees.any(m.User.id == u.id)))
             projects = projects.filter(db.or_(m.Project.department_id.is_(None), m.Project.department_id == own,
                                               m.Project.id.in_(used)))
         return {"users": [out("users", x) for x in users], "projects": [out("projects", x) for x in projects],

@@ -70,3 +70,14 @@ Project, department, and employee records now expose `name_ar` and `name_en`; pr
 and department are editable from the existing project form. This is a partial stage: the current
 meeting/document browser forms have not yet been switched from local browser persistence to the
 new APIs, and their existing browser records are not migrated automatically.
+
+## Multiple employees per transaction (release work)
+
+Tasks now support multiple assignees while retaining `assignee_id` as the primary/legacy assignee for compatibility. The new `assignee_ids` API field accepts a non-empty array of user IDs (or existing external user keys such as `u12`). The task response includes `assignee_ids` and `assignees`. Employee visibility, task access, document access, and project visibility include secondary assignees. Existing records remain assigned to their original primary assignee; the new `task_assignees` table is created by SQLAlchemy `create_all()` without rewriting existing task rows.
+
+Example task payload:
+```json
+{"title":"معاملة مشتركة","assignee_ids":["u12","u15"],"due_date":"2026-12-30"}
+```
+
+For existing Render databases, deploy the code and allow the app's startup `db.create_all()` to create the new association table. Do not manually delete or reset existing tables. Verify this migration against a staging database before production deployment.

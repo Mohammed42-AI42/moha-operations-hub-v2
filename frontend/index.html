@@ -137,12 +137,12 @@ dialog{max-height:88vh;overflow:auto}
 /* ---- Translations: every UI string is [Arabic, English] ---- */
 const D={
 home:['الرئيسية','Home'],space:['مساحة عملي','My Workspace'],tasks:['مهامي','My Tasks'],projects:['المشاريع','Projects'],depts:['الإدارات','Departments'],flows:['سير العمل','Workflows'],cal:['التقويم','Calendar'],meet:['الاجتماعات','Meetings'],docs:['المستندات','Documents'],kb:['قاعدة المعرفة','Knowledge Base'],reports:['التقارير والتحليلات','Reports & Analytics'],team:['الموظفون','Team Members'],notes:['الإشعارات','Notifications'],settings:['الإعدادات','Settings'],
-search:['ابحث في المهام…','Search tasks…'],create:['إنشاء','Create'],help:['المساعدة','Help'],collapse:['طي القائمة','Collapse'],me:['مستخدم تجريبي','Demo User'],
-hello:['مرحباً بك، مستخدم تجريبي','Welcome back, Demo User'],sum:['إليك ملخص أعمالك لهذا اليوم.','Here is your work overview for today.'],
+search:['ابحث في المهام…','Search tasks…'],create:['إنشاء','Create'],help:['المساعدة','Help'],collapse:['طي القائمة','Collapse'],me:['حساب المستخدم','User account'],
+hello:['مرحباً بك في MOHA','Welcome to MOHA'],sum:['إليك ملخص أعمالك لهذا اليوم.','Here is your work overview for today.'],
 total:['إجمالي المهام','Total Tasks'],done:['المكتملة','Completed'],prog:['قيد التنفيذ','In Progress'],late:['المتأخرة','Overdue'],active:['المشاريع النشطة','Active Projects'],pend:['الموافقات المعلقة','Pending Approvals'],week:['من الأسبوع الماضي','vs last week'],
-weekly:['الإنجاز الأسبوعي','Weekly completion'],monthly:['اتجاه الإنتاجية الشهري (%)','Monthly productivity (%)'],status:['توزيع المهام حسب الحالة','Tasks by status'],progress:['تقدم المشاريع','Project progress'],
+weekly:['المهام حسب يوم الاستحقاق','Tasks by due date'],monthly:['المهام حسب شهر الاستحقاق','Tasks by due month'],status:['توزيع المهام حسب الحالة','Tasks by status'],progress:['تقدم المشاريع','Project progress'],
 all:['الكل','All'],today:['اليوم','Today'],next:['القادمة','Upcoming'],
-title:['المهمة','Task'],project:['المشروع','Project'],prio:['الأولوية','Priority'],state:['الحالة','Status'],due:['الاستحقاق','Due'],who:['المسؤول','Assignee'],pct:['التقدم','Progress'],
+title:['المهمة','Task'],project:['المشروع','Project'],prio:['الأولوية','Priority'],state:['الحالة','Status'],due:['الاستحقاق','Due'],who:['المسؤولون','Assignees'],assigneeIds:['الموظفون المكلفون','Assigned employees'],pct:['التقدم','Progress'],
 high:['عالية','High'],mid:['متوسطة','Medium'],low:['منخفضة','Low'],new:['جديدة','Not started'],
 activity:['آخر الأنشطة','Recent activity'],sched:['الجدول القادم','Upcoming schedule'],quick:['إجراءات سريعة','Quick actions'],
 empty:['لا توجد مهام مطابقة. غيّر البحث أو أنشئ مهمة.','No matching tasks. Change the search or create a task.'],
@@ -151,24 +151,15 @@ save:['حفظ','Save'],cancel:['إلغاء','Cancel'],saved:['تمت الإضا�
 const NAV=[['home','⌂'],['space','◫'],['tasks','✓'],['projects','▤'],['depts','⌘'],['flows','⇄'],['cal','▦'],['meet','◉'],['docs','▯'],['kb','✦'],['reports','◔'],['team','♙'],['notes','♢'],['settings','⚙']];
 const QUICK=[['إنشاء مهمة','Create Task'],['إنشاء مشروع','Create Project'],['إنشاء مستند','Create Document'],['جدولة اجتماع','Schedule Meeting'],['إسناد عمل','Assign Work'],['طلب اعتماد','Request Approval']];
 
-/* ---- Data layer: replace with fetch('/api/...') calls to Flask ---- */
+/* ---- Data layer: production data is loaded from the authenticated API ---- */
 const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
-const P=[['التحول الرقمي','Digital transformation',72],['بوابة الموظف','Employee portal',48],['أرشفة المستندات','Document archiving',85]];
-const task=(ar,en,p,prio,state,due,who,pct)=>({t:[ar,en],p,prio,state,due,who,pct});
-const api={tasks:[
-task('إعداد تقرير الأداء الربعي','Prepare quarterly performance report',0,'high','prog',0,['سارة','Sara'],60),
-task('مراجعة نماذج الاعتماد','Review approval forms',1,'mid','new',3,['مستخدم تجريبي','Demo User'],0),
-task('تصنيف أرشيف العقود','Classify contract archive',2,'low','done',-2,['خالد','Khalid'],100),
-task('اختبار تسجيل الدخول الموحد','Test single sign-on',1,'high','late',-1,['نورة','Noura'],35),
-task('تحديث دليل الإجراءات','Update procedures manual',0,'mid','prog',5,['مستخدم تجريبي','Demo User'],45)]};
+const P=[];
+const api={tasks:[],acts:[],events:[],depts:[],people:[],docs:[],miles:[],log:[],pending:0};
 
-/* ---- Extra strings & data ---- */
-Object.assign(D,{track:['على المسار','On track'],risk:['يحتاج متابعة','Needs attention'],details:['تفاصيل المهمة','Task details'],close:['إغلاق','Close'],g1:['مساحة العمل','Workspace'],g2:['المنظمة','Organization'],g3:['التعاون','Collaboration'],g4:['الرؤى','Insights'],g5:['النظام','System'],
-role:['حساب تجريبي','Demo account'],helpText:['اضغط Ctrl+K للبحث، و«إنشاء» لإضافة مهمة. البيانات تجريبية وتُمسح عند إعادة التحميل.','Press Ctrl+K to search and Create to add a task. Sample data resets on reload.'],
+/* ---- Empty workspace: no demo people, projects, tasks, meetings or documents ---- */
+Object.assign(D,{track:['لا توجد بيانات بعد','No data yet'],risk:['يحتاج متابعة','Needs attention'],details:['تفاصيل المهمة','Task details'],close:['إغلاق','Close'],g1:['مساحة العمل','Workspace'],g2:['المنظمة','Organization'],g3:['التعاون','Collaboration'],g4:['الرؤى','Insights'],g5:['النظام','System'],
+role:['حساب المستخدم','User account'],helpText:['تُعرض هنا بيانات مساحة العمل بعد تحميلها من الخادم.','Workspace records appear here after they load from the server.'],
 back:['العودة للرئيسية','Back to Home'],assignee:['المسؤول','Assignee'],when:['التاريخ','Date'],count:['عدد المهام','Tasks']});
-api.acts=[['أسندت سارة إليك مهمة جديدة','Sara assigned you a new task',0,['س','S'],'tasks'],['طلب خالد اعتماد خطة الأرشفة','Khalid requested approval of the archiving plan',-1,['خ','K'],'docs'],['اكتملت المرحلة الأولى من بوابة الموظف','Employee portal phase one completed',-2,['م','M'],'projects'],['علّقت نورة على تقرير الأداء','Noura commented on the performance report',-2,['ن','N'],'meet']];
-api.events=[['اجتماع متابعة المشاريع','Project follow-up meeting',1,'10:00','meet'],['موعد تسليم التقرير الربعي','Quarterly report deadline',3,'14:00','late'],['تذكير: تحديث حالة المهام','Reminder: update task statuses',4,'09:00','notes']];
-api.pending=4;
 
 /* ---- Icons ---- */
 const I={home:'M3 11l9-8 9 8M5 10v10h14V10',space:'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',tasks:'M4 4h16v16H4zM8 12l3 3 5-6',projects:'M3 6h6l2 2h10v11H3z',depts:'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2',team:'M9 11a4 4 0 100-8 4 4 0 000 8M2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6',flows:'M4 7h13l-3-3M20 17H7l3 3',cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',meet:'M3 6h12v12H3zM15 10l6-3v10l-6-3',docs:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',kb:'M12 6C9 3 3 4 3 4v15s6-1 9 2c3-3 9-2 9-2V4s-6-1-9 2v15',reports:'M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-8',notes:'M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4',settings:'M4 7h16M4 17h16M9 4v6M15 14v6',search:'M11 19a8 8 0 100-16 8 8 0 000 16M21 21l-4-4',plus:'M12 5v14M5 12h14',help:'M12 22a10 10 0 100-20 10 10 0 000 20M9 9c1-3 7-2 5 1l-2 2v2M12 18v.01',menu:'M4 7h16M4 12h16M4 17h16',up:'M4 17l6-6 4 4 6-8M15 7h5v5',down:'M4 7l6 6 4-4 6 8M15 17h5v-5',flat:'M5 12h14',high:'M5 20v-4M12 20v-10M19 20V4',mid:'M5 20v-4M12 20v-10',low:'M5 20v-4',prog:'M20 12a8 8 0 11-8-8',new:'M12 20a8 8 0 100-16 8 8 0 000 16',late:'M12 22a10 10 0 100-20 10 10 0 000 20M12 7v6l4 2',done:'M4 12l5 5L20 6'};
@@ -220,10 +211,12 @@ function draw(){
  const tip={rtl:!L,textDirection:L?'ltr':'rtl',backgroundColor:'#111C35',padding:12,cornerRadius:10,usePointStyle:true,labels:{usePointStyle:true,boxWidth:8}};
  const opt=()=>({maintainAspectRatio:false,layout:{padding:{left:16,right:16}},plugins:{legend:{...tip,position:'bottom'},tooltip:tip},scales:{x:{reverse:!L,grid:{display:false}},y:{position:L?'left':'right',beginAtZero:true,border:{display:false,dash:[4,4]},grid:{color:css('--line')}}}});
  const mk=(id,c)=>charts_.push(new Chart($(id),c));
- const days=[0,1,2,3,4].map(i=>date(new Date(2026,0,4+i),{weekday:'short'}));
- mk('#c1',{type:'bar',data:{labels:days,datasets:[{label:t('done'),data:[8,12,9,15,11],backgroundColor:'#4778F5',borderRadius:8,maxBarThickness:28}]},options:opt()});
- const months=[6,7,8,9,10,11].map(m=>date(new Date(2026,m,1),{month:'short'}));
- mk('#c2',{type:'line',data:{labels:months,datasets:[{label:'%',data:[62,68,65,74,79,86],borderColor:'#159B70',backgroundColor:'#159B7018',fill:true,tension:.4,pointRadius:4,pointHoverRadius:7,pointBackgroundColor:'#fff',borderWidth:3}]},options:opt()});
+ const days=Array.from({length:7},(_,i)=>day(i));
+ const dayCounts=days.map((d,i)=>api.tasks.filter(x=>x.due===i).length);
+ mk('#c1',{type:'bar',data:{labels:days.map(d=>date(d,{weekday:'short',day:'numeric'})),datasets:[{label:t('count'),data:dayCounts,backgroundColor:'#4778F5',borderRadius:8,maxBarThickness:28}]},options:opt()});
+ const monthStarts=Array.from({length:6},(_,i)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()-5+i,1)});
+ const monthCounts=monthStarts.map(d=>api.tasks.filter(x=>{const due=day(x.due);return due.getFullYear()===d.getFullYear()&&due.getMonth()===d.getMonth()}).length);
+ mk('#c2',{type:'line',data:{labels:monthStarts.map(d=>date(d,{month:'short',year:'2-digit'})),datasets:[{label:t('count'),data:monthCounts,borderColor:'#159B70',backgroundColor:'#159B7018',fill:true,tension:.4,pointRadius:4,pointHoverRadius:7,pointBackgroundColor:'#fff',borderWidth:3}]},options:opt()});
  const st=['done','prog','late','new','rev'];
  mk('#c3',{type:'doughnut',data:{labels:st.map(t),datasets:[{label:t('count'),data:st.map(count),backgroundColor:['#159B70','#4778F5','#D94E5B','#98A4BA','#E5A13A'],borderWidth:0}]},options:{maintainAspectRatio:false,cutout:'70%',plugins:{legend:{...tip,position:'bottom'},tooltip:tip}}});
 }
@@ -236,12 +229,10 @@ function render(enter){hydrate();queueMicrotask(save);
   m.innerHTML=head+(pages[view]?pages[view]():`<section class="card empty"><span class="ico" style="--c:var(--blue)">${ic(view)}</span><p class="muted">${t('soon')}</p><button data-view="home">${t('back')}</button></section>`);
   draw();return;
  }
- const kpi=[['total',api.tasks.length,12,'blue','tasks',[2,3,3,4,4,5]],['done',count('done'),8,'ok','done',[0,0,1,0,1,1]],['prog',count('prog'),0,'blue','prog',[2,2,2,2,2,2]],['late',count('late'),-5,'bad','late',[3,2,3,2,2,1]],['active',P.length,0,'blue','projects',[3,3,3,3,3,3]],['pend',api.pending,4,'warn','docs',[2,3,2,3,3,4]]];
- const spark=a=>`<svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline vector-effect="non-scaling-stroke" points="${a.map((v,n)=>`${(L?n:5-n)*20},${a.every(x=>x===a[0])?16:29-v/Math.max(...a)*26}`).join(' ')}"/></svg>`;
- const trend=(d,k)=>{const c=!d?'muted':(k==='late'?d<0:d>0)?'ok':'bad';return `<span class="trend" style="color:var(--${c})">${ic(d>0?'up':d<0?'down':'flat')}<bdi dir="ltr">${d>0?'+':''}${d}%</bdi></span>`};
+ const kpi=[['total',api.tasks.length,'blue','tasks'],['done',count('done'),'ok','done'],['prog',count('prog'),'blue','prog'],['late',count('late'),'bad','late'],['active',P.length,'blue','projects'],['pend',api.pending,'warn','docs']];
  const about=[['مهمة جديدة لفريقك','A new task for your team'],['ابدأ مبادرة وتابعها','Start and track an initiative'],['أضف مستنداً للمساحة','Add a document'],['حدد موعد الاجتماع','Pick a meeting date'],['كلّف أحد الزملاء','Give work to a colleague'],['أرسل طلباً للموافقة','Send for sign-off']];
  m.innerHTML=`<section class="card hero"><div><h1>${t('hello')}</h1><p>${t('sum')}</p><p class="muted">${date(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div><button class="primary" data-act="new" data-i="0">${ic('plus')}${QUICK[0][L]}</button></section>
- <div class="kpis">${kpi.map(([k,v,d,c,i,a])=>`<div class="card kpi" style="--c:var(--${c})"><div class="top"><span class="ico">${ic(i)}</span>${trend(d,k)}</div><b data-n="${v}">${v}</b><div>${t(k)}</div><div class="muted">${t('week')}</div>${spark(a)}</div>`).join('')}</div>
+ <div class="kpis">${kpi.map(([k,v,c,i])=>`<div class="card kpi" style="--c:var(--${c})"><div class="top"><span class="ico">${ic(i)}</span></div><b data-n="${v}">${v}</b><div>${t(k)}</div></div>`).join('')}</div>
  ${card('quick',`<div class="actions">${QUICK.map((q,i)=>`<button data-act="new" data-i="${i}" style="--c:var(--${['blue','ok','warn','blue','ok','warn'][i]})"><span class="ico">${ic(['tasks','projects','docs','meet','team','done'][i])}</span><span>${q[L]}<small>${about[i][L]}</small></span></button>`).join('')}</div>`)}
  ${charts()}${card('tasks',table())}<div class="two">${card('activity',acts())}${card('sched',events())}</div>`;
  draw();if(enter)countUp();
@@ -260,9 +251,9 @@ function openForm(i){
  if(me().role==='emp')return toast(t('noperm'));
  const isTask=i===0||i===4;
  const who=location.protocol.startsWith('http')?api.people.map(p=>p.n):[D.me,['سارة','Sara'],['خالد','Khalid'],['نورة','Noura']];
- modal(`<h2>${QUICK[i][L]}</h2><label>${t('title')}<input name="title" required></label>${isTask?`<label>${t('prio')}<select name="prio">${['mid','high','low'].map(p=>`<option value="${p}">${t(p)}</option>`).join('')}</select></label>`:''}${i===4?`<label>${t('assignee')}<select name="who">${who.map((w,n)=>`<option value="${n}">${w[L]}</option>`).join('')}</select></label>`:''}${i===3?`<label>${t('when')}<input type="date" name="when" required></label>`:''}<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{
+ modal(`<h2>${QUICK[i][L]}</h2><label>${t('title')}<input name="title" required></label>${isTask?`<label>${t('prio')}<select name="prio">${['mid','high','low'].map(p=>`<option value="${p}">${t(p)}</option>`).join('')}</select></label>`:''}${isTask?`<label>${L?'Assigned employees':'الموظفون المكلفون'}<select name="assigneeIds" multiple required size="${Math.min(6,Math.max(3,api.people.filter(p=>p.on!=='off').length))}">${api.people.filter(p=>p.on!=='off').map(p=>`<option value="${p.id}">${esc(p.n[L])}</option>`).join('')}</select><small class="muted">${L?'Select one or more employees (Ctrl/Cmd for multiple).':'اختر موظفًا واحدًا أو أكثر (Ctrl/⌘ للاختيار المتعدد).'}</small></label>`:''}${i===3?`<label>${t('when')}<input type="date" name="when" required></label>`:''}<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{
   const v=(f.title||'').trim();if(!v)return;
-  if(isTask){api.tasks.unshift(task(v,v,0,f.prio,'new',0,who[f.who||0],0));filter='all';query=''}
+  if(isTask){const ids=[...new Set(f.assigneeIds||[])];if(!ids.length)return toast(L?'Choose at least one employee':'اختر موظفًا واحدًا على الأقل');const primary=api.people.find(p=>p.id===ids[0])||api.people[0];const item=task(v,v,0,f.prio,'new',0,primary.n,0);item.assigneeId=primary.id;item.assigneeIds=ids;api.tasks.unshift(item);filter='all';query=''}
   if(i===1)P.push([v,v,0]);
   if(i===3)api.events.push([v,v,Math.round((new Date(f.when+'T00:00')-new Date().setHours(0,0,0,0))/864e5),'10:00','meet']);
   if(i===5)api.pending++;
@@ -274,26 +265,26 @@ function openForm(i){
 
 function openTask(n){
  const x=api.tasks[n];if(!x)return;
- modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${x.who[L]}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
+ modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${(x.assigneeIds?.length?x.assigneeIds.map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean):[x.who[L]]).map(esc).join('، ')}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
 }
 
 /* ---- Phase 3: workspace pages ---- */
 const X=s=>s.split(';').forEach(p=>{const [k,a,e]=p.split(':');D[k]=[a,e]});
 X('name:العنوان أو الاسم:Title / name;rem:تذكير:Reminder;rev:قيد المراجعة:Under review;desc:الوصف:Description;owner:المالك:Owner;start:البداية:Start;end:الانتهاء:Deadline;objectives:الأهداف:Objectives;dept:الإدارة:Department;job:المسمى:Job title;email:البريد:Email;act:نشط:Active;off:غير نشط:Inactive;mgr:المدير:Manager;perf:الأداء:Performance;time:الوقت:Time;place:المكان أو الرابط:Location or link;people:المشاركون:Participants;org:المنظم:Organizer;agenda:جدول الأعمال:Agenda;mnotes:ملاحظات:Notes;cat:التصنيف:Category;updated:آخر تعديل:Last modified;created:تاريخ الإنشاء:Created;comments:التعليقات:Comments');
-X('add:إضافة:Add;edit:تعديل:Edit;del:حذف:Delete;sure:هل تريد الحذف نهائياً؟:Delete this permanently?;find:بحث…:Search…;none:لا توجد نتائج:No results;sort:ترتيب:Sort;list:قائمة:List;grid:شبكة:Grid;board:لوحة:Board;month:تقويم:Calendar;mine:مهامي:Mine;assigned:المسندة:Assigned;open:المعلقة:Pending;upcoming:القادمة:Upcoming;past:السابقة:Past;policy:السياسات:Policies;proc:الإجراءات:Procedures;guide:الأدلة:Guidelines;res:الموارد:Resources;faq:الأسئلة الشائعة:FAQ;export:تصدير CSV:Export CSV;theme:تبديل المظهر:Toggle theme;lang:تغيير اللغة:Switch language;rate:نسبة الإنجاز:Completion rate;load:توزيع العمل:Workload;sample:بيانات تجريبية محلية:Local sample data');
+X('add:إضافة:Add;edit:تعديل:Edit;del:حذف:Delete;sure:هل تريد الحذف نهائياً؟:Delete this permanently?;find:بحث…:Search…;none:لا توجد نتائج:No results;sort:ترتيب:Sort;list:قائمة:List;grid:شبكة:Grid;board:لوحة:Board;month:تقويم:Calendar;mine:مهامي:Mine;assigned:المسندة:Assigned;open:المعلقة:Pending;upcoming:القادمة:Upcoming;past:السابقة:Past;policy:السياسات:Policies;proc:الإجراءات:Procedures;guide:الأدلة:Guidelines;res:الموارد:Resources;faq:الأسئلة الشائعة:FAQ;export:تصدير CSV:Export CSV;theme:تبديل المظهر:Toggle theme;lang:تغيير اللغة:Switch language;rate:نسبة الإنجاز:Completion rate;load:توزيع العمل:Workload;sample:تُعرض بيانات الخادم المباشرة:Live server data');
 C.rev='var(--warn)';I.rev=I.search;
 const n2=v=>[v,v],names=()=>api.people.map(p=>p.n),off=v=>v?Math.round((new Date(v+'T00:00')-new Date().setHours(0,0,0,0))/864e5):0,iso=n=>day(n).toLocaleDateString('en-CA');
-api.depts=[['التقنية','Technology','نورة','Noura',86],['الاستراتيجية','Strategy','سارة','Sara',91],['الوثائق','Records','خالد','Khalid',78]].map(a=>({n:[a[0],a[1]],mgr:[a[2],a[3]],desc:'',perf:a[4]}));
-api.people=[['مستخدم تجريبي','Demo User','مستخدم تجريبي','Demo user',1],['سارة','Sara','مديرة مشاريع','Project manager',1],['خالد','Khalid','أخصائي وثائق','Records specialist',2],['نورة','Noura','مهندسة نظم','Systems engineer',0]].map((a,i)=>({n:[a[0],a[1]],job:[a[2],a[3]],dept:a[4],email:a[1].toLowerCase()+'@example.com',on:'act'}));
-api.docs=[['سياسة أمن المعلومات','Information security policy','policy',-20],['إجراءات الأرشفة','Archiving procedure','proc',-6],['دليل الموظف الجديد','New employee guide','guide',-2],['كيف أطلب اعتماداً؟','How do I request approval?','faq',-9],['قالب التقرير','Report template','res',-1]].map(a=>({n:[a[0],a[1]],cat:a[2],owner:['سارة','Sara'],d:a[3]}));
+api.depts=[];
+api.people=[];
+api.docs=[];
 const PX=i=>P[i].x||(P[i].x={desc:'',obj:'',owner:0,departmentId:null,status:null,start:-30,end:[20,45,-3][i]??30,prio:['high','mid','low'][i%3]});
 const pst=i=>PX(i).status|| (P[i][2]>=100?'done':PX(i).end<0?'late':P[i][2]?'prog':'new');
 const opt=a=>a.map((v,i)=>[i,v[L]]),keys=a=>a.map(k=>[k,t(k)]);
 /* each entity: rows, fields [name,type,options], read, write */
 const E={
-tasks:{a:()=>api.tasks,name:x=>x.t[L],f:()=>[['title'],['desc','area'],['project','sel',opt(P)],['who','sel',opt(names())],['prio','sel',keys(['high','mid','low'])],['state','sel',keys(['new','prog','rev','done','late'])],['start','date'],['due','date'],['milestoneId','sel',[['','—'],...api.miles.map(m=>[m.id,m.n[L]])]],['dependsOn','sel',[['','—'],...api.tasks.map(k=>[k.id,k.t[L]])]]],
- get:x=>({start:iso(x.s??x.due-7),milestoneId:x.milestoneId||'',dependsOn:x.dependsOn||'',title:x.t[L],desc:x.desc||'',project:x.p,who:Math.max(0,names().findIndex(n=>n[1]===x.who[1])),prio:x.prio,state:x.state,due:iso(x.due)}),
- set:(x,v)=>Object.assign(x,{t:x.t&&x.t[L]===v.title?x.t:n2(v.title),desc:v.desc,p:+v.project,who:names()[v.who],prio:v.prio,state:v.state,due:off(v.due),s:off(v.start),milestoneId:v.milestoneId,dependsOn:v.dependsOn===x.id?'':v.dependsOn,pct:v.state==='done'?100:x.pct%100||0,made:x.made??0}),
+tasks:{a:()=>api.tasks,name:x=>x.t[L],f:()=>[['title'],['desc','area'],['project','sel',opt(P)],['assigneeIds','multi',api.people.filter(p=>p.on!=='off').map(p=>[p.id,p.n[L]])],['prio','sel',keys(['high','mid','low'])],['state','sel',keys(['new','prog','rev','done','late'])],['start','date'],['due','date'],['milestoneId','sel',[['','—'],...api.miles.map(m=>[m.id,m.n[L]])]],['dependsOn','sel',[['','—'],...api.tasks.map(k=>[k.id,k.t[L]])]]],
+ get:x=>({start:iso(x.s??x.due-7),milestoneId:x.milestoneId||'',dependsOn:x.dependsOn||'',title:x.t[L],desc:x.desc||'',project:x.p,assigneeIds:(x.assigneeIds?.length?x.assigneeIds:[x.assigneeId||x.whoId||api.people.find(p=>p.n[1]===x.who[1])?.id].filter(Boolean)),prio:x.prio,state:x.state,due:iso(x.due)}),
+ set:(x,v)=>{const ids=[...new Set((v.assigneeIds||[]).filter(Boolean))];const primary=api.people.find(p=>p.id===ids[0])||api.people[0];Object.assign(x,{t:x.t&&x.t[L]===v.title?x.t:n2(v.title),desc:v.desc,p:+v.project,who:primary.n,assigneeId:primary.id,assigneeIds:ids,prio:v.prio,state:v.state,due:off(v.due),s:off(v.start),milestoneId:v.milestoneId,dependsOn:v.dependsOn===x.id?'':v.dependsOn,pct:v.state==='done'?100:x.pct%100||0,made:x.made??0})},
  info:x=>[['created',date(day(x.made??-7))],['comments',x.cm?.length||0]],state:x=>x.state},
 projects:{a:()=>P,name:x=>x[L],keep:1,f:()=>[['title'],['title_en'],['desc','area'],['objectives','area'],['owner','sel',opt(names())],['department','sel',[['none','—'],...api.depts.filter(d=>d.id!=='none').map(d=>[d.id,d.n[L]])]],['status','sel',keys(['new','prog','done','late'])],['prio','sel',keys(['high','mid','low'])],['pct','number'],['start','date'],['end','date']],
  get:x=>{const p=PX(P.indexOf(x));return {title:x[0],title_en:x[1],desc:p.desc,objectives:p.obj,owner:p.owner,department:p.departmentId||'none',status:p.status||pst(P.indexOf(x)),prio:p.prio,pct:x[2],start:iso(p.start),end:iso(p.end)}},
@@ -350,7 +341,7 @@ function modal(html,ok,check){
   const bad=v==='ok'&&check?.(fm);
   if(bad){e.preventDefault();bad[0].setCustomValidity(bad[1]);bad[0].reportValidity();return}
   s.value=v;MGUARD=performance.now();
-  try{s.data=Object.fromEntries(new FormData(fm,e.submitter))}catch{s.data=Object.fromEntries(new FormData(fm))}
+  try{s.data=Object.fromEntries(new FormData(fm,e.submitter));fm.querySelectorAll('select[multiple]').forEach(el=>s.data[el.name]=[...el.selectedOptions].map(o=>o.value))}catch{s.data=Object.fromEntries(new FormData(fm));fm.querySelectorAll('select[multiple]').forEach(el=>s.data[el.name]=[...el.selectedOptions].map(o=>o.value))}
  };
  d.onclose=()=>{if(d.open)return;modalSettle(s)};
  d.returnValue='';d.showModal();
@@ -360,7 +351,7 @@ document.addEventListener('click',e=>{if(e.detail>1&&performance.now()-MGUARD<60
 const uid=x=>x.id||(x.id=Math.random().toString(36).slice(2,9)),nm=r=>r.t||r.n||[r[0],r[1]];
 const when=ts=>new Date(ts).toLocaleString(loc(),{dateStyle:'medium',timeStyle:'short'});
 function log(a,k,r){const n=nm(r);api.log.unshift({aid:newId(),employeeId:me().id,a,k,id:uid(r),n:[...n],u:D.me,ts:Date.now()});api.acts.unshift([D['a_'+a][0]+': '+n[0],D['a_'+a][1]+': '+n[1],0,['م','M'],k==='team'?'team':k==='depts'?'depts':k==='cal'||k==='meet'?'meet':k])}
-function history(k,x){const i=E[k].a().indexOf(x),ids=[uid(x),...api.tasks.filter(m=>k==='projects'?m.p===i:k==='team'?m.who[1]===x.n[1]:k==='depts'?api.people.some(p=>p.dept===i&&p.n[1]===m.who[1]):false).map(uid)];return api.log.filter(l=>ids.includes(l.id)).slice(0,8).map(l=>esc(t('a_'+l.a)+': '+l.n[L])+' <small class="muted">'+l.u[L]+' · '+when(l.ts)+'</small>').join('<br>')||'—'}
+function history(k,x){const i=E[k].a().indexOf(x),ids=[uid(x),...api.tasks.filter(m=>k==='projects'?m.p===i:k==='team'?(m.who[1]===x.n[1]||(m.assigneeIds||[]).includes(x.id)):k==='depts'?api.people.some(p=>p.dept===i&&(p.n[1]===m.who[1]||(m.assigneeIds||[]).includes(p.id))):false).map(uid)];return api.log.filter(l=>ids.includes(l.id)).slice(0,8).map(l=>esc(t('a_'+l.a)+': '+l.n[L])+' <small class="muted">'+l.u[L]+' · '+when(l.ts)+'</small>').join('<br>')||'—'}
 function comments(i,reply,editing){const x=api.tasks[i];x.cm=x.cm||[];const u=me(),again=(r,e)=>setTimeout(()=>{render();comments(i,r,e)});
  const own=c=>c.authorId===u.id||u.role==='admin',who=c=>api.people.find(p=>p.id===c.authorId)?.n[L]||'—';
  const one=c=>`<div class="tl" style="--c:var(--blue)"><b>${esc(who(c))}</b> <small class="muted">${when(c.ts)}${c.edited?' · '+t('edited'):''}</small><p>${c.gone?`<i>${t('gone')}</i>`:esc(c.t)}</p>${c.gone?'':`<div class="row">${c.parentId?'':`<button value="r:${c.id}" formnovalidate>${t('reply')}</button>`}${own(c)?`<button value="e:${c.id}" formnovalidate>${t('edit')}</button><button value="d:${c.id}" formnovalidate>${t('del')}</button>`:''}</div>`}</div>`;
@@ -373,9 +364,9 @@ function comments(i,reply,editing){const x=api.tasks[i];x.cm=x.cm||[];const u=me
 const done_=m=>{render();toast(m||t('saved'))};
 function edit(k,i){const e=E[k],x=i<0?null:e.a()[i],ok_=can(k,x);if(!ok_)return toast(t('noperm'));
  if(ok_==='state')return modal(`<h2>${esc(x.t[L])}</h2><label>${t('state')}<select name="state">${['new','prog','rev','done'].map(v=>`<option value="${v}" ${v===x.state?'selected':''}>${t(v)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('cancel')}</button></div>`,(_,f)=>{x.state=f.state;if(f.state==='done')x.pct=100;log(f.state==='done'?'done':'upd',k,x);done_()});const v=x?e.get(x):{due:iso(0),start:iso(0),end:iso(30),time:'10:00',until:'11:00',cat:'meet',prio:'mid',state:k==='team'?'act':'new'};
- modal(`<h2>${t(x?'edit':'add')}</h2>`+e.f().map(([n,y,o])=>`<label>${t(n==='title'?'name':n)}${y==='sel'?`<select name="${n}">${o.map(([a,b])=>`<option value="${a}" ${a==v[n]?'selected':''}>${esc(b)}</option>`).join('')}</select>`:y==='area'?`<textarea name="${n}" rows="2">${esc(v[n]??'')}</textarea>`:`<input name="${n}" type="${y||'text'}" value="${esc(v[n]??'')}" ${n==='title'?'required':''}>`}</label>`).join('')+`<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{const r=x||(k==='projects'?['','',0]:k==='cal'||k==='meet'?['','',0,'10:00','meet']:{});const old=x?{...v}:null;e.set(r,f);if(!x)e.a().push(r);log(!x?(k==='meet'||k==='cal'?'sch':'new'):f.state==='done'&&old.state!=='done'?'done':f.state==='cxl'&&old.state!=='cxl'?'cxl':k==='tasks'&&String(old.who)!==f.who?'asg':'upd',k,r);if(f.state==='cxl'&&!r.cxl)r.cxl=[D.me,Date.now()];done_()},f=>{const g=n=>f.elements.namedItem(n),n=g('title');if(!n.value.trim())return[n,t('need')];const a=g('time')||g('start'),b=g('until')||g('end');if(a&&b&&b.value<a.value)return[b,t('order')]})}
+ modal(`<h2>${t(x?'edit':'add')}</h2>`+e.f().map(([n,y,o])=>`<label>${t(n==='title'?'name':n)}${y==='sel'?`<select name="${n}">${o.map(([a,b])=>`<option value="${a}" ${a==v[n]?'selected':''}>${esc(b)}</option>`).join('')}</select>`:y==='multi'?`<select name="${n}" multiple required size="${Math.min(6,Math.max(3,o.length))}" style="min-height:116px">${o.map(([a,b])=>`<option value="${a}" ${(v[n]||[]).includes(a)?'selected':''}>${esc(b)}</option>`).join('')}</select><small class="muted">${L?'Select one or more employees (Ctrl/Cmd for multiple).':'اختر موظفًا واحدًا أو أكثر (Ctrl/⌘ للاختيار المتعدد).'}</small>`:y==='area'?`<textarea name="${n}" rows="2">${esc(v[n]??'')}</textarea>`:`<input name="${n}" type="${y||'text'}" value="${esc(v[n]??'')}" ${n==='title'?'required':''}>`}</label>`).join('')+`<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{const r=x||(k==='projects'?['','',0]:k==='cal'||k==='meet'?['','',0,'10:00','meet']:{});const old=x?{...v}:null;e.set(r,f);if(!x)e.a().push(r);log(!x?(k==='meet'||k==='cal'?'sch':'new'):f.state==='done'&&old.state!=='done'?'done':f.state==='cxl'&&old.state!=='cxl'?'cxl':k==='tasks'&&JSON.stringify(old.assigneeIds)!==JSON.stringify(f.assigneeIds)?'asg':'upd',k,r);if(f.state==='cxl'&&!r.cxl)r.cxl=[D.me,Date.now()];done_()},f=>{const g=n=>f.elements.namedItem(n),n=g('title');if(!n.value.trim())return[n,t('need')];const a=g('time')||g('start'),b=g('until')||g('end');if(a&&b&&b.value<a.value)return[b,t('order')]})}
 function detail(k,i){const e=E[k],x=e.a()[i];if(!x)return;const v=e.get(x);
- const rows=e.f().filter(f=>f[0]!=='title').map(([n,y,o])=>[n,y==='sel'?o.find(a=>a[0]==v[n])?.[1]:v[n]]).filter(r=>r[1]!==''&&r[1]!=null).map(([n,a])=>[n,esc(a)]);
+ const rows=e.f().filter(f=>f[0]!=='title').map(([n,y,o])=>[n,y==='sel'?o.find(a=>a[0]==v[n])?.[1]:y==='multi'?(v[n]||[]).map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean).join('، '):v[n]]).filter(r=>r[1]!==''&&r[1]!=null).map(([n,a])=>[n,esc(a)]);
  const meet=(k==='cal'||k==='meet')&&x[4]==='meet';
  modal(`<h2>${esc(e.name(x))}</h2><dl>${[...rows,...e.info(x),['history',history(k,x)]].map(([n,a])=>`<dt>${t(n)}</dt><dd>${a}</dd>`).join('')}</dl><div class="row"><button class="primary" value="edit">${t('edit')}</button>${meet?(x.st==='cxl'?'':`<button value="cxl">${t('a_cxl')}</button>`):e.keep?'':`<button value="del">${t('del')}</button>`}${k==='tasks'?`<button value="com">${t('comments')} (${x.cm?.length||0})</button>`:''}<button value="no">${t('close')}</button></div>`,a=>setTimeout(()=>{if(a==='com')comments(i);else if(a!=='edit'&&can(k,x)!==true)toast(t('noperm'));else if(a==='cxl')modal(`<h2>${t('a_cxl')}: ${esc(e.name(x))}?</h2><div class="row"><button class="primary" value="y">${t('a_cxl')}</button><button value="no">${t('close')}</button></div>`,()=>{x.st='cxl';x.cxl=[D.me,Date.now()];log('cxl','cal',x);done_()});else if(a==='edit')edit(k,i);else{const g=e.guard?.(x);if(g)return modal(`<h2>${esc(e.name(x))}</h2><p>${g}</p><div class="row"><button value="no">${t('close')}</button></div>`,()=>{});modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('del')}</button><button value="no">${t('cancel')}</button></div>`,()=>{const j=e.a().indexOf(x);if(j<0)return done_();e.cleanup?.(x);log('del',k,x);e.a().splice(j,1);done_(t('del')+' ✓')})}}))}
 const stats=a=>`<div class="stats">${a.map(([k,v])=>`<div class="card"><span class="muted">${t(k)}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -394,30 +385,30 @@ function items(){
  if(view==='notes'){const r=api.log.filter(l=>(!S.act||l.a===S.act)&&(!S.emp||l.employeeId===S.emp)&&(l.n.join(' ')+l.u.join(' ')).toLowerCase().includes(S.q.toLowerCase()));if(S.old)r.reverse();return card('activity',r.map(l=>`<p>${t('a_'+l.a)}: ${(j=>j<0?`<b>${esc(l.n[L])}</b>`:title_(l.k,j))(E[l.k]?E[l.k].a().findIndex(r=>r.id===l.id):-1)}<br><small class="muted">${l.u[L]} · ${when(l.ts)}</small></p>`).join('')||`<p class="muted">${t('nolog')}</p>`)}
  const k=view==='space'||view==='flows'?'tasks':view,e=E[k],me=D.me[1];
  let r=e.a().map((x,i)=>({x,i})).filter(({x})=>JSON.stringify([x,x.who,e.get(x).title]).toLowerCase().includes((S.q||(k==='tasks'?query:'')).toLowerCase()));
- const F={mine:x=>x.who[1]===me,assigned:x=>x.who[1]!==me,done:x=>e.state(x)==='done',late:x=>e.state(x)==='late',open:x=>e.state(x)==='new',prog:x=>e.state(x)==='prog',upcoming:x=>x[2]>=0,past:x=>x[2]<0,high:x=>(k==='tasks'?x.prio:PX(P.indexOf(x)).prio)==='high',act:x=>x.on==='act',off:x=>x.on!=='act'};
+ const assignedNames=x=>(x.assigneeIds||[]).map(id=>api.people.find(p=>p.id===id)?.n?.[1]).filter(Boolean);const isMine=x=>assignedNames(x).includes(me)||x.who[1]===me;const F={mine:x=>isMine(x),assigned:x=>!isMine(x),done:x=>e.state(x)==='done',late:x=>e.state(x)==='late',open:x=>e.state(x)==='new',prog:x=>e.state(x)==='prog',upcoming:x=>x[2]>=0,past:x=>x[2]<0,high:x=>(k==='tasks'?x.prio:PX(P.indexOf(x)).prio)==='high',act:x=>x.on==='act',off:x=>x.on!=='act'};
  if(S.f!=='all')r=r.filter(({x})=>F[S.f]?F[S.f](x):x.cat===S.f);
  if(view==='meet')r=r.filter(o=>o.x[4]==='meet');
  if(view==='kb')r=r.filter(o=>o.x.cat!=='res');
- if(view==='space')r=r.filter(o=>o.x.who[1]===me);
+ if(view==='space')r=r.filter(o=>isMine(o.x));
  const rank={high:0,mid:1,low:2};
  if(S.sort)r.sort((a,b)=>{const g=o=>k==='projects'?PX(o.i):{end:o.x.due,prio:o.x.prio,st:o.x.state},A=g(a),B=g(b);return S.sort==='prio'?rank[A.prio]-rank[B.prio]:S.sort==='end'?A.end-B.end:String(k==='projects'?pst(a.i):A.st).localeCompare(k==='projects'?pst(b.i):B.st)});
  if(k==='tasks'&&(S.m==='board'||view==='flows'))return `<div class="board">${['new','prog','rev','done'].map(c=>`<div><h2>${t(c)}</h2>${r.filter(o=>o.x.state===c||(c==='prog'&&o.x.state==='late')).map(o=>`<div class="card">${title_(k,o.i)}<div class="muted">${esc(P[o.x.p][L])} · ${o.x.who[L]}<br>${date(day(o.x.due))}</div><select data-move="${o.i}" aria-label="${t('state')}">${['new','prog','rev','done','late'].map(v=>`<option value="${v}" ${v===o.x.state?'selected':''}>${t(v)}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
  if(S.m==='month'||view==='cal')return calendar();
  if(!r.length)return `<div class="card empty"><span class="ico" style="--c:var(--blue)">${ic('search')}</span><p class="muted">${t('none')}</p></div>`;
  return `<div class="${S.m==='list'&&k!=='team'&&k!=='depts'&&k!=='projects'?'rows':'tiles'}">${r.map(({x,i})=>{let sub='',extra='';
-  if(k==='tasks'){sub=[P[x.p][L],x.who[L],date(day(x.due)),x.desc].filter(Boolean).map(esc).join(' · ')+(x.cm?.length?' · '+t('comments')+': '+x.cm.length:'');extra=pill(x.prio)+pill(x.state)}
+  if(k==='tasks'){sub=[P[x.p][L],(x.assigneeIds||[]).map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean).join('، ')||x.who[L],date(day(x.due)),x.desc].filter(Boolean).map(esc).join(' · ')+(x.cm?.length?' · '+t('comments')+': '+x.cm.length:'');extra=pill(x.prio)+pill(x.state)}
   if(k==='projects'){const p=PX(i);sub=esc(p.desc||names()[p.owner][L])+' · '+date(day(p.start))+' – '+date(day(p.end));extra=pill(pst(i))+pill(p.prio)+bar(x[2])}
   if(k==='depts'){const c=api.people.filter(m=>m.dept===i).length;sub=t('mgr')+': '+x.mgr[L]+' · '+t('team')+': '+c;extra=bar(x.perf)}
-  if(k==='team'){sub=esc(x.job[L])+' · '+esc(api.depts[x.dept].n[L])+'<br><bdi>'+esc(x.email)+'</bdi>';extra=`<span class="av">${esc(x.n[L][0])}</span>`+pill(x.on)+`<small>${t('load')}: ${api.tasks.filter(m=>m.who[1]===x.n[1]&&m.state!=='done').length}</small>`}
+  if(k==='team'){sub=esc(x.job[L])+' · '+esc(api.depts[x.dept].n[L])+'<br><bdi>'+esc(x.email)+'</bdi>';extra=`<span class="av">${esc(x.n[L][0])}</span>`+pill(x.on)+`<small>${t('load')}: ${api.tasks.filter(m=>(m.who[1]===x.n[1]||(m.assigneeIds||[]).includes(x.id))&&m.state!=='done').length}</small>`}
   if(k==='cal'){sub=date(day(x[2]))+' · <bdi>'+x[3]+' - '+e.get(x).until+'</bdi>'+(x.place?' · '+esc(x.place):'');extra=pill(x.st||'sch')}
   if(k==='docs'||k==='kb'){sub=x.owner[L]+' · '+date(day(x.d));extra=ic('docs')+`<span class="pill" style="--c:var(--blue)">${t(x.cat)}</span>`}
   return `<article class="card">${title_(k,i)}<div class="muted">${sub}</div><div class="row">${extra}</div></article>`}).join('')}</div>`;
 }
-function reports(){const ts=api.tasks.filter(x=>(!S.from||iso(x.due)>=S.from)&&(!S.to||iso(x.due)<=S.to)&&(!S.st||S.st==='all'||x.state===S.st)&&(S.f==='all'||x.p==S.f)&&(S.d===undefined||S.d==='all'||api.people.find(p=>p.n[1]===x.who[1])?.dept==S.d));return ts}
+function reports(){const ts=api.tasks.filter(x=>(!S.from||iso(x.due)>=S.from)&&(!S.to||iso(x.due)<=S.to)&&(!S.st||S.st==='all'||x.state===S.st)&&(S.f==='all'||x.p==S.f)&&(S.d===undefined||S.d==='all'||api.people.some(p=>(p.n[1]===x.who[1]||(x.assigneeIds||[]).includes(p.id))&&p.dept==S.d)));return ts}
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
 function page(){
  const m=$('#main'),v=view,head=`<div><small class="muted">MOHA / ${t(v)}</small><h1>${t(v)}</h1><p class="muted">${t('sample')}</p></div>`;
- if(v==='settings'){m.innerHTML=head+`<section class="card row"><button data-act="lang">${t('lang')}</button><button data-act="theme">${t('theme')}</button><button data-act="reset">${t('reset')}</button></section><section class="card"><h2>${t('roles')}</h2><p class="muted">${t('sim')}</p><label>${t('actas')}<select id="as">${api.people.map(p=>`<option value="${p.id}" ${p.id===api.me?'selected':''}>${esc(p.n[L])} · ${t(p.role)}</option>`).join('')}</select></label>${api.people.map((p,n)=>`<label>${esc(p.n[L])}<select data-role="${n}" ${me().role==='admin'&&p.id!==api.me?'':'disabled'}>${['admin','mgr','emp'].map(r=>`<option value="${r}" ${p.role===r?'selected':''}>${t(r)}</option>`).join('')}</select></label>`).join('')}</section>`;return}
+ if(v==='settings'){m.innerHTML=head+`<section class="card row"><button data-act="lang">${t('lang')}</button><button data-act="theme">${t('theme')}</button></section><section class="card"><h2>${t('roles')}</h2><p class="muted">${t('sim')}</p><label>${t('actas')}<select id="as">${api.people.map(p=>`<option value="${p.id}" ${p.id===api.me?'selected':''}>${esc(p.n[L])} · ${t(p.role)}</option>`).join('')}</select></label>${api.people.map((p,n)=>`<label>${esc(p.n[L])}<select data-role="${n}" ${me().role==='admin'&&p.id!==api.me?'':'disabled'}>${['admin','mgr','emp'].map(r=>`<option value="${r}" ${p.role===r?'selected':''}>${t(r)}</option>`).join('')}</select></label>`).join('')}</section>`;return}
  if(v==='reports'){const ts=reports(),st=['new','prog','rev','done','late'],ps=P.map((p,i)=>[p,i]).filter(([p,i])=>(!S.f||S.f==='all'||S.f==i)&&(!S.from||iso(PX(i).end)>=S.from)&&(!S.to||iso(PX(i).end)<=S.to));
   const sel=(g,l,a)=>`<select data-g="${g}" style="width:auto"><option value="all">${t(l)}: ${t('all')}</option>${a.map(([i,n])=>`<option value="${i}" ${S[g]==i?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
   const inp=g=>`<label>${t(g)}<input type="date" data-g="${g}" value="${S[g]||''}"></label>`;
@@ -427,7 +418,7 @@ function page(){
    const mk=(id,type,labels,data,label,color='#4778F5')=>charts_.push(new Chart($(id),{type,data:{labels,datasets:[{label,data,backgroundColor:color,borderColor:type==='line'?'#159B70':undefined,borderRadius:8}]},options:type==='doughnut'?{maintainAspectRatio:false,plugins:o.plugins}:o}));
    const months=[...new Set(ts.map(x=>iso(x.due).slice(0,7)))].sort();
    mk('#r1','doughnut',st.map(t),st.map(k=>ts.filter(x=>x.state===k).length),t('count'),['#98A4BA','#4778F5','#E5A13A','#159B70','#D94E5B']);
-   mk('#r2','bar',names().map(n=>n[L]),names().map(n=>ts.filter(x=>x.who[1]===n[1]&&x.state!=='done').length),t('load'));
+   mk('#r2','bar',names().map(n=>n[L]),api.people.map(p=>ts.filter(x=>(x.assigneeIds||[x.assigneeId]).includes(p.id)&&x.state!=='done').length),t('load'));
    mk('#r3','line',months.map(k=>date(new Date(k+'-01T00:00'),{month:'short',year:'2-digit'})),months.map(k=>ts.filter(x=>iso(x.due).startsWith(k)).length),t('tasks'));
    mk('#r4','bar',ps.map(([p])=>p[L]),ps.map(([p])=>p[2]),'%','#159B70')}
   return}
@@ -445,7 +436,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open],[dat
  if(d.add)edit(view==='meet'?'meet':d.add,-1);
  if(d.s){const [g,v]=d.s.split(':');S[g]=g==='day'||g==='g0'?Math.round(+v):v;render()}
  if(d.act==='theme'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';render()}
- if(d.act==='csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['title','state','due'].map(t),...reports().map(x=>[x.t[L],t(x.state),iso(x.due)])].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='moha-report.csv';a.click()}
+ if(d.act==='csv'){const rows=[['title','project','assignees','priority','state','progress','due'],...reports().map(x=>[x.t[L],P[x.p]?.[L]||'',(x.assigneeIds||[x.assigneeId]).map(id=>api.people.find(p=>p.id===id)?.n?.[L]).filter(Boolean).join(' / '),t(x.prio),t(x.state),String(x.pct||0)+'%',iso(x.due)])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='moha-report.csv';a.click()}
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.g){S[d.g]=e.target.value;render()}if(d.move!==undefined){const x=api.tasks[d.move];if(!can('tasks',x)){render();return toast(t('noperm'))}x.state=e.target.value;log(x.state==='done'?'done':'upd','tasks',x);if(x.state==='done')x.pct=100;else if(x.pct===100)x.pct=50;done_()}});
 document.addEventListener('input',e=>{if(e.target.id==='pq'){S.q=e.target.value;$('#res').innerHTML=items()}});
@@ -469,26 +460,23 @@ function calendar(){
  return nav+`<div class="scroll"><div class="week" style="grid-template-columns:44px repeat(${days.length},minmax(${days.length>1?110:200}px,1fr))"><div><b>&nbsp;</b><div class="allday"></div><div class="hours">${[...Array(24).keys()].map(h=>`<small style="position:absolute;top:${h*40}px">${h}:00</small>`).join('')}</div></div>${cols}</div></div>`;
 }
 /* ---- Phase 4: persistence (this browser only) ---- */
-X('sch:مجدول:Scheduled;run:جارٍ:In progress;cxl:ملغى:Cancelled;until:وقت الانتهاء:End time;by:ألغاه:Cancelled by;at:وقت الإلغاء:Cancelled at;history:سجل النشاط:Activity history;nocom:لا توجد تعليقات بعد:No comments yet;write:اكتب تعليقاً:Write a comment;need:هذا الحقل مطلوب:This field is required;order:النهاية قبل البداية:End is before start;from:من:From;to:إلى:To;week:من الأسبوع الماضي:vs last week;nolog:لا يوجد نشاط مسجل بعد:No activity recorded yet;newest:الأحدث أولاً:Newest first;oldest:الأقدم أولاً:Oldest first;reset:إعادة البيانات التجريبية:Reset demo data;full:تعذر الحفظ في المتصفح:Could not save in this browser');
+X('sch:مجدول:Scheduled;run:جارٍ:In progress;cxl:ملغى:Cancelled;until:وقت الانتهاء:End time;by:ألغاه:Cancelled by;at:وقت الإلغاء:Cancelled at;history:سجل النشاط:Activity history;nocom:لا توجد تعليقات بعد:No comments yet;write:اكتب تعليقاً:Write a comment;need:هذا الحقل مطلوب:This field is required;order:النهاية قبل البداية:End is before start;from:من:From;to:إلى:To;week:الفترة السابقة:Previous period;nolog:لا يوجد نشاط مسجل بعد:No activity recorded yet;newest:الأحدث أولاً:Newest first;oldest:الأقدم أولاً:Oldest first;reset:إعادة تحميل الواجهة:Reload workspace;full:تعذر الحفظ في المتصفح:Could not save in this browser');
 X('day:يوم:Day');D.weekv=['أسبوع','Week'];
 X('a_new:إنشاء:Created;a_upd:تحديث:Updated;a_done:إكمال:Completed;a_asg:إسناد:Assigned;a_sch:جدولة اجتماع أو حدث:Scheduled;a_cxl:إلغاء الاجتماع:Cancel meeting;a_del:حذف:Deleted;a_com:تعليق:Commented;a_comed:تعديل تعليق:Edited comment;a_comdel:حذف تعليق:Deleted comment');
 api.log=[];
 const KEY='moha-v4',today=()=>Math.round(new Date().setHours(0,0,0,0)/864e5);
 const pack=a=>a.map(r=>({v:[...r],o:Object.fromEntries(Object.entries(r).filter(([k])=>isNaN(k)))})),unpack=a=>a.map(r=>Object.assign(r.v,r.o));
-function save(){try{localStorage.setItem(KEY,JSON.stringify({schema:5,day:today(),L,theme:document.documentElement.dataset.theme||'',api:{...api,events:pack(api.events)},P:pack(P)}))}catch{if(!save.warned){save.warned=1;toast(t('full'))}}}
-try{const raw=localStorage.getItem(KEY),z=JSON.parse(raw);if(z){if(!z.schema)localStorage.setItem(KEY+'-backup',raw);
- if(!['tasks','acts','events','depts','people','docs','log'].every(k=>Array.isArray(z.api[k])))throw 0;
- const events=unpack(z.api.events),projects=unpack(z.P),gap=today()-z.day;
- z.api.tasks.forEach(x=>{x.due-=gap;x.made=(x.made??-7)-gap;if(x.s!=null)x.s-=gap});(z.api.miles||[]).forEach(m=>m.d-=gap);events.forEach(e=>e[2]-=gap);z.api.acts.forEach(a=>a[2]-=gap);z.api.docs.forEach(x=>x.d-=gap);projects.forEach(p=>{if(p.x){p.x.start-=gap;p.x.end-=gap}});
- Object.assign(api,z.api,{events});P.splice(0,P.length,...projects);L=z.L?1:0;if(z.theme)document.documentElement.dataset.theme=z.theme}}catch{try{localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY));localStorage.removeItem(KEY)}catch{}}
-document.addEventListener('click',e=>{if(e.target.closest('[data-act=reset]')&&(me().role==='admin'||toast(t('noperm'))))modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('reset')}</button><button value="no">${t('cancel')}</button></div>`,()=>{try{localStorage.removeItem(KEY)}catch{}location.reload()})});
+function save(){try{const old=localStorage.getItem(KEY);if(old&&!localStorage.getItem(KEY+'-preclean-backup'))localStorage.setItem(KEY+'-preclean-backup',old);localStorage.setItem(KEY,JSON.stringify({schema:6,day:today(),L,theme:document.documentElement.dataset.theme||'',api:{...api,events:pack(api.events)},P:pack(P)}))}catch{if(!save.warned){save.warned=1;toast(t('full'))}}}
+// Legacy browser cache is deliberately not hydrated: it may contain prototype/demo records.
+// The original cache is backed up once on the first save; server bootstrap is the source of truth.
+
 
 /* ---- Phase 5: stable IDs, roles ---- */
 X('title_en:الاسم بالإنجليزية:English name;department:الإدارة:Department;status:الحالة:Status');
 X('reply:رد:Reply;edited:معدّل:edited;gone:تم حذف هذا التعليق:This comment was deleted;noperm:دورك لا يسمح بهذا الإجراء:Your role does not allow this;milestone:معلم:Milestone;milestoneId:المعلم:Milestone;dependsOn:يعتمد على:Depends on;projectId:المشروع:Project;nogantt:لا توجد مهام أو معالم بعد:No tasks or milestones yet;gantt:الخط الزمني:Timeline;roles:الأدوار والصلاحيات:Roles and permissions;sim:محاكاة داخل المتصفح فقط وليست حماية حقيقية:Browser-only simulation, not real security;actas:تجربة المنصة بصفة:Try the platform as;admin:مدير النظام:Administrator;mgr:المدير:Manager;emp:موظف:Employee');
 I.miles=I.projects;api.miles=api.miles||[];
 const newId=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-const me=()=>api.people.find(p=>p.id===api.me)||api.people[0];
+const me=()=>api.people.find(p=>p.id===api.me)||api.people[0]||{id:null,role:'employee',n:D.me,job:['',''],dept:'none',on:'act'};
 function rel(o,key,idKey,list){if(Object.getOwnPropertyDescriptor(o,key)?.get)return;const had=key in o,v=o[key];delete o[key];
  Object.defineProperty(o,key,{configurable:true,
   get:()=>{const a=list(),i=a.findIndex(r=>r.id===o[idKey]);return key==='who'||key==='mgr'||(key==='owner'&&!o.asIndex)?a[i]?.n||['—','—']:i},
@@ -498,14 +486,14 @@ function hydrate(){
  [api.people,api.depts,api.tasks,api.docs,api.events,P,api.miles].forEach(a=>a.forEach(x=>x.id=x.id||newId()));
  api.people.forEach((p,i)=>{p.role=p.role||['admin','mgr','emp','emp'][i]||'emp';rel(p,'dept','departmentId',()=>api.depts)});
  api.depts.forEach(d=>rel(d,'mgr','managerId',()=>api.people));
- api.tasks.forEach(x=>{rel(x,'who','assigneeId',()=>api.people);rel(x,'p','projectId',()=>P);
+ api.tasks.forEach(x=>{x.assigneeIds=x.assigneeIds||[x.assigneeId||api.people.find(p=>p.n[1]===x.who?.[1])?.id].filter(Boolean);x.assigneeId=x.assigneeId||x.assigneeIds[0];rel(x,'who','assigneeId',()=>api.people);rel(x,'p','projectId',()=>P);
   x.cm?.forEach(c=>{if(!c.id){c.id=newId();c.taskId=x.id;c.parentId=null;c.authorId=api.people.find(p=>p.n[1]===c.u?.[1])?.id}})});
  api.docs.forEach(d=>rel(d,'owner','ownerId',()=>api.people));
  P.forEach((p,i)=>{const m=PX(i);m.asIndex=true;rel(m,'owner','ownerId',()=>api.people)});
  api.log.forEach(l=>{l.aid=l.aid||newId();l.employeeId=l.employeeId||api.people.find(p=>p.n[1]===l.u?.[1])?.id});
  api.me=me().id;D.me=me().n;D.hello=['مرحباً بك، '+me().n[0],'Welcome back, '+me().n[1]];
 }
-const can=(k,x)=>{const u=me();if(u.role==='admin')return true;if(k==='team')return x===u;if(u.role==='mgr')return k!=='depts'||(!!x&&x.id===u.departmentId);return k==='tasks'&&x&&x.assigneeId===u.id?'state':false};
+const can=(k,x)=>{const u=me();if(u.role==='admin')return true;if(k==='team')return x===u;if(u.role==='mgr')return k!=='depts'||(!!x&&x.id===u.departmentId);return k==='tasks'&&x&&(x.assigneeId===u.id||(x.assigneeIds||[]).includes(u.id))?'state':false};
 hydrate();
 document.addEventListener('change',e=>{if(e.target.id==='as'){api.me=e.target.value;hydrate();shell();toast(t('saved'))}const r=e.target.dataset.role;if(r!==undefined&&me().role==='admin'){api.people[r].role=e.target.value;done_()}});
 

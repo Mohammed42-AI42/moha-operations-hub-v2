@@ -87,9 +87,8 @@
       const r=await fetch('/api/documents',{method:'POST',credentials:'same-origin',headers:{'X-CSRFToken':csrf},body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`HTTP ${r.status}`);
     });
   }
-  function legacyAvailable(){
-    try { const z=JSON.parse(localStorage.getItem('moha-v4')||'null'); return !!(z?.api && ((z.api.events||[]).length || (z.api.docs||[]).length)); } catch { return false; }
-  }
+  // Legacy browser records may contain prototype/demo content. Never import them automatically.
+  function legacyAvailable(){ return false; }
   function legacyPayload(){
     const z=JSON.parse(localStorage.getItem('moha-v4')||'null'), a=z?.api||{};
     const events=(a.events||[]).map(r=>{const o=(r&&Array.isArray(r.v))?Object.assign([...r.v],r.o||{}):r;const today=Math.round(new Date().setHours(0,0,0,0)/86400000);const gap=today-(+z.day||today);const start=new Date();start.setDate(start.getDate()+(+o[2]||0)-gap);const tm=String(o[3]||'10:00').split(':');start.setHours(+tm[0]||0,+tm[1]||0,0,0);const end=new Date(start);const et=String(o.until||`${String((start.getHours()+1)%24).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')}`).split(':');end.setHours(+et[0]||0,+et[1]||0,0,0);return {id:o.id,title:o[0]||'Meeting',title_ar:o[0],title_en:o[1]||o[0],starts_at:start.toISOString(),ends_at:end.toISOString(),category:['meet','deadline','reminder'].includes(o[4])?o[4]:'meet',status:o.st==='cxl'?'cancelled':o.st==='done'?'completed':o.st==='run'?'in_progress':'scheduled',location:o.place||'',participants:[]};});
