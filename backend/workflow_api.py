@@ -1,5 +1,6 @@
 """Ordered multi-employee task hand-off workflow."""
 from datetime import datetime, timezone
+import json
 from flask import jsonify, request
 from flask_login import current_user, login_required
 from backend.tasks_api import Bad
@@ -98,7 +99,7 @@ def register(app):
         t.department_id = parsed[0][0].department_id
         t.progress = 0; t.status = "in_progress"
         db.session.add(m.AuditLog(actor_id=current_user.id, task_id=t.id, action="workflow_configured",
-            old_values="{}", new_values=snapshot(t).__str__()))
+            old_values="{}", new_values=json.dumps(snapshot(t), ensure_ascii=False)))
         db.session.commit()
         return jsonify(workflow=snapshot(t))
 
