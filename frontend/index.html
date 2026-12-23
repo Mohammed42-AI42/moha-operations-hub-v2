@@ -464,7 +464,7 @@ X('sch:مجدول:Scheduled;run:جارٍ:In progress;cxl:ملغى:Cancelled;unti
 X('day:يوم:Day');D.weekv=['أسبوع','Week'];
 X('a_new:إنشاء:Created;a_upd:تحديث:Updated;a_done:إكمال:Completed;a_asg:إسناد:Assigned;a_sch:جدولة اجتماع أو حدث:Scheduled;a_cxl:إلغاء الاجتماع:Cancel meeting;a_del:حذف:Deleted;a_com:تعليق:Commented;a_comed:تعديل تعليق:Edited comment;a_comdel:حذف تعليق:Deleted comment');
 api.log=[];
-const KEY='moha-v4',today=()=>Math.round(new Date().setHours(0,0,0,0)/864e5);
+const KEY='moha-v5',today=()=>Math.round(new Date().setHours(0,0,0,0)/864e5);
 const pack=a=>a.map(r=>({v:[...r],o:Object.fromEntries(Object.entries(r).filter(([k])=>isNaN(k)))})),unpack=a=>a.map(r=>Object.assign(r.v,r.o));
 function save(){try{const old=localStorage.getItem(KEY);if(old&&!localStorage.getItem(KEY+'-preclean-backup'))localStorage.setItem(KEY+'-preclean-backup',old);localStorage.setItem(KEY,JSON.stringify({schema:6,day:today(),L,theme:document.documentElement.dataset.theme||'',api:{...api,events:pack(api.events)},P:pack(P)}))}catch{if(!save.warned){save.warned=1;toast(t('full'))}}}
 // Legacy browser cache is deliberately not hydrated: it may contain prototype/demo records.
