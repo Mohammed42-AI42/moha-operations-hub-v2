@@ -186,7 +186,7 @@ function shell(){
  +dd(t('notes'),ic('notes')+'<i class="dot"></i>',api.acts.slice(0,3).map(a=>`<p>${esc(a[L])}</p>`).join('')+`<button data-view="notes">${t('all')}</button>`)
  +dd(t('help'),ic('help'),`<p>${t('helpText')}</p>`)
  +`<button data-act="lang">${L?'العربية':'English'}</button>`
- +dd(t('me'),`<span class="av">${t('me')[0]}</span>`,`<p><b>${t('me')}</b></p><button data-view="space">${ic('space')}${t('space')}</button><button data-view="settings">${ic('settings')}${t('settings')}</button>`);
+ +dd(t('me'),`<span class="av">${t('me')[0]}</span>`,`<p><b>${t('me')}</b></p><button data-view="space">${ic('space')}${t('space')}</button><button data-view="settings">${ic('settings')}${t('settings')}</button><button type="button" data-act="logout">${L?'Sign out':'تسجيل الخروج'}</button>`);
  render(true);
 }
 function table(){
@@ -509,6 +509,7 @@ document.addEventListener('click',e=>{
  if(v){view=v;query='';S={q:'',f:'all',m:v==='projects'?'grid':'list',sort:'',mo:0};app.classList.remove('open');shell();scrollTo(0,0)}
  if(f){filter=f;render()}
  if(act==='lang'){L=1-L;shell()}
+ if(act==='logout'){location.assign('/logout');return}
  if(act==='side')app.classList.toggle(innerWidth<=800?'open':'mini');
  if(act==='close')app.classList.remove('open');
  if(act==='new')openForm(+i);
@@ -524,9 +525,17 @@ $('#main').innerHTML='<div class="skel"></div><div class="skel"></div>';
 Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(shell);
 </script>
 
+<style id="moha-ui-fixes">
+/* Keep utility controls above page content without obscuring task messages. */
+#top .dd{z-index:8}
+#top .dd[open] .menu{z-index:20;max-height:min(70vh,520px);overflow:auto}
+#moha-sync{z-index:18!important;max-width:calc(100vw - 24px);flex-wrap:wrap}
+#moha-sync button{max-width:min(46vw,280px);font-size:12px;white-space:normal;line-height:1.35}
+@media(max-width:800px){#moha-sync{bottom:64px!important;inset-inline-start:8px!important}#moha-sync button{min-height:32px;padding:5px 9px}}
+</style>
 <style id="moha-ai-style">
-#moha-ai-fab{position:fixed;z-index:30;inset-inline-end:24px;bottom:24px;border:0;border-radius:999px;background:#4778F5;color:#fff;padding:13px 18px;box-shadow:0 12px 35px #111c3540;font-weight:700}
-#moha-ai-panel{position:fixed;z-index:31;inset-inline-end:24px;bottom:86px;width:min(410px,calc(100vw - 28px));height:min(610px,calc(100vh - 120px));display:none;grid-template-rows:auto 1fr auto;background:var(--surface,#fff);border:1px solid var(--line,#e9edf4);border-radius:18px;box-shadow:0 24px 70px #0b122455;overflow:hidden}
+#moha-ai-fab{position:fixed;z-index:16;inset-inline-end:18px;bottom:18px;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:999px;background:#4778F5;color:#fff;box-shadow:0 8px 24px #111c3540;font-size:0}#moha-ai-fab::after{content:'✦';font-size:22px}#moha-ai-fab:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#moha-ai-panel{position:fixed;z-index:32;inset-inline-end:18px;bottom:76px;width:min(410px,calc(100vw - 28px));height:min(610px,calc(100vh - 120px));display:none;grid-template-rows:auto 1fr auto;background:var(--surface,#fff);border:1px solid var(--line,#e9edf4);border-radius:18px;box-shadow:0 24px 70px #0b122455;overflow:hidden}
 #moha-ai-panel.open{display:grid}
 #moha-ai-head{padding:13px 16px;background:var(--navy,#111c35);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #moha-ai-head button{background:#ffffff18;border:1px solid #ffffff30;color:#fff}
@@ -541,7 +550,7 @@ Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,800))]).then(shel
 #moha-ai-compose textarea{min-height:44px;max-height:100px;resize:vertical}
 #moha-ai-compose button{align-self:end}
 #moha-ai-footnote{font-size:11px;color:var(--muted,#66728a);padding:0 12px 10px}
-@media(max-width:600px){#moha-ai-fab{inset-inline-end:14px;bottom:14px}#moha-ai-panel{inset-inline:8px;bottom:72px;width:auto;height:min(72vh,620px)}}
+@media(max-width:600px){#moha-ai-fab{inset-inline-end:12px;bottom:12px}#moha-ai-panel{inset-inline:8px;bottom:68px;width:auto;height:min(72vh,620px)}}
 </style>
 <button id="moha-ai-fab" type="button" aria-label="مساعد MOHA">✦ مساعد MOHA</button>
 <section id="moha-ai-panel" aria-label="مساعد MOHA" dir="auto">
