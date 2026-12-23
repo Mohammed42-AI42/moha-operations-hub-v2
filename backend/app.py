@@ -10,7 +10,7 @@ from flask_login import LoginManager, UserMixin, current_user, login_user, logou
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from werkzeug.security import generate_password_hash, check_password_hash
-from backend import model_provider, tasks_api, org_api, backup, collaboration_api
+from backend import model_provider, tasks_api, org_api, backup, collaboration_api, workflow_api
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -134,6 +134,25 @@ class Task(db.Model):
     assignee = db.relationship("User", foreign_keys=[assignee_id])
     assignees = db.relationship("User", secondary=task_assignees, lazy="selectin")
     project = db.relationship("Project")
+
+
+class TaskStage(db.Model):
+    """Ordered employee hand-off stages for a task/transaction."""
+    id = db.Column(db.Integer, primary_key=True)
+    task_id = db.Column(db.Integer, db.ForeignKey("task.id", ondelete="CASCADE"), nullable=False, index=True)
+    seq = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    title = db.Column(db.String(240), nullable=False, default="")
+    due_date = db.Column(db.String(80))
+    progress = db.Column(db.Integer, nullable=False, default=0)
+    status = db.Column(db.String(20), nullable=False, default="waiting")
+    note = db.Column(db.Text, nullable=False, default="")
+    received_at = db.Column(db.DateTime(timezone=True))
+    forwarded_at = db.Column(db.DateTime(timezone=True))
+    completed_at = db.Column(db.DateTime(timezone=True))
+    user = db.relationship("User")
+    task = db.relationship("Task")
+
 
 class Meeting(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -499,6 +518,7 @@ def create_app():
     tasks_api.register(app)
     org_api.register(app)
     collaboration_api.register(app)
+    workflow_api.register(app)
     backup.register(app, db)
     if app.config["SESSION_COOKIE_SECURE"] and app.config["SECRET_KEY"].startswith(("dev-only", "replace-with")):
         raise RuntimeError("Set MOHA_SECRET_KEY before production use")
