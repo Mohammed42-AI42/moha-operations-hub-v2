@@ -9,7 +9,7 @@ from sqlalchemy.orm.exc import StaleDataError
 STATUS = {"new": "new", "prog": "in_progress", "rev": "review", "done": "done", "late": "late"}
 UI = {v: k for k, v in STATUS.items()}
 FIELDS = {"title", "title_en", "description", "project_id", "assignee_id", "priority", "status",
-          "progress", "due_date", "start_date", "milestone_id", "depends_on"}
+          "progress", "due_date", "start_date", "milestone_id", "depends_on", "assignee_ids"}
 
 
 class Bad(Exception):
@@ -47,7 +47,7 @@ def register(app):
     def out(t):
         return {"id": ext(t, "t"), "version": t.version, "title": t.title, "title_en": t.title_en or t.title,
                 "description": t.description or "", "project_id": ext(t.project, "p"),
-                "assignee_id": ext(t.assignee, "u"), "priority": t.priority or "mid",
+                "assignee_id": ext(t.assignee, "u"), "assignee_ids": list(dict.fromkeys([ext(t.assignee, "u")] + [ext(u, "u") for u in t.assignees if u.id != t.assignee_id])), "priority": t.priority or "mid",
                 "status": UI.get(t.status, "new"), "progress": t.progress,
                 "due_date": t.due_date and t.due_date.isoformat(),
                 "start_date": t.start_date and t.start_date.isoformat(),
@@ -86,6 +86,20 @@ def register(app):
                 if current_user.role == "manager" and u.department_id != current_user.department_id:
                     raise Bad("المسؤول خارج إدارتك", 403)
                 t.assignee, t.department_id = u, u.department_id; continue
+            elif k == "assignee_ids":
+                if not isinstance(v, list) or not v: raise Bad("يجب تحديد موظف واحد على الأقل")
+                people = []
+                for key in v:
+                    u = find(m.User, "u", key)
+                    if not u or not u.active: raise Bad("أحد الموظفين المحددين غير موجود أو غير نشط")
+                    if current_user.role == "manager" and u.department_id != current_user.department_id:
+                        raise Bad("لا يمكن إسناد المعاملة لموظف خارج إدارتك", 403)
+                    if u.id not in {x.id for x in people}: people.append(u)
+                primary = t.assignee if t.assignee and t.assignee.id in {x.id for x in people} else people[0]
+                t.assignee = primary
+                t.department_id = primary.department_id
+                t.assignees = [u for u in people if u.id != primary.id]
+                continue
             setattr(t, k, v)
 
     def check_links(t):
@@ -105,7 +119,7 @@ def register(app):
         t = find(m.Task, "t", key)
         if not t or t.deleted_at or (current_user.role == "manager" and (t.department_id is None or
                 t.department_id != current_user.department_id)) or (
-                current_user.role == "employee" and t.assignee_id != current_user.id):
+                current_user.role == "employee" and t.assignee_id != current_user.id and not any(u.id == current_user.id for u in t.assignees)):
             raise Bad("المهمة غير موجودة أو خارج صلاحياتك", 404)
         return t
 
@@ -113,7 +127,7 @@ def register(app):
         q = m.Task.query.filter(m.Task.deleted_at.is_(None))
         if current_user.role == "manager":
             return q.filter(m.Task.department_id == current_user.department_id, m.Task.department_id.isnot(None))
-        return q if current_user.role == "admin" else q.filter_by(assignee_id=current_user.id)
+        return q if current_user.role == "admin" else q.filter(db.or_(m.Task.assignee_id == current_user.id, m.Task.assignees.any(m.User.id == current_user.id)))
 
     def body(): 
         b = request.get_json(silent=True)
@@ -144,7 +158,7 @@ def register(app):
         if not manager(): raise Bad("الإنشاء للمدير فقط", 403)
         b = body(); key = str(b.pop("id", "") or "")[:64] or None
         if key and m.Task.query.filter_by(ext_id=key).first(): raise Bad("المهمة موجودة", 409)
-        if not b.get("title") or not b.get("assignee_id"): raise Bad("العنوان والمسؤول مطلوبان")
+        if not b.get("title") or not (b.get("assignee_id") or b.get("assignee_ids")): raise Bad("العنوان والمسؤول مطلوبان")
         t = m.Task(ext_id=key)
         with db.session.no_autoflush: apply(t, b); check_links(t)
         db.session.add(t); db.session.flush()
@@ -168,11 +182,11 @@ def register(app):
                 pending = True; b = {"status": "rev"}
                 if not m.Approval.query.filter_by(task_id=t.id, status="pending").first():
                     db.session.add(m.Approval(task_id=t.id, requested_by=current_user.id))
-        assignee = t.assignee_id
+        assignee = (t.assignee_id, tuple(sorted(u.id for u in t.assignees)))
         with db.session.no_autoflush:
             apply(t, b)
             if {"depends_on", "milestone_id", "project_id"} & set(b): check_links(t)
-        if assignee != t.assignee_id:
+        if assignee != (t.assignee_id, tuple(sorted(u.id for u in t.assignees))):
             m.Approval.query.filter_by(task_id=t.id, status="pending").update({"status": "cancelled"})
         audit(t, "completion_requested" if pending else "task_updated",
               {k: old[k] for k in b}, {k: out(t)[k] for k in b})
@@ -223,7 +237,7 @@ def register(app):
             for p in b["people"]:
                 u = m.User.query.filter_by(email=str(p.get("email", "")).strip().lower(), active=True).first()
                 if u: users[p["id"]] = (u, p)
-            missing = sorted({str(t.get("assignee_id")) for t in b["tasks"] if t.get("assignee_id") not in users})
+            missing = sorted({str(k) for t in b["tasks"] for k in (t.get("assignee_ids") or [t.get("assignee_id")]) if k not in users})
             if missing:
                 names = [p.get("email") or p["id"] for p in b["people"] if p["id"] in missing]
                 return jsonify(error="أنشئ حسابات لهذه العناوين أولاً", unmatched=names or missing), 409
@@ -247,7 +261,9 @@ def register(app):
                 if m.Task.query.filter_by(ext_id=src["id"]).first(): continue
                 t = m.Task(ext_id=src["id"], comments=json.dumps(src.get("comments") or [], ensure_ascii=False))
                 data = {k: src[k] for k in FIELDS if k in src}
-                data["assignee_id"] = ext(users[src["assignee_id"]][0], "u")
+                primary_key = src.get("assignee_id") or (src.get("assignee_ids") or [None])[0]
+                data["assignee_id"] = ext(users[primary_key][0], "u")
+                if src.get("assignee_ids"): data["assignee_ids"] = [ext(users[k][0], "u") for k in src["assignee_ids"]]
                 with db.session.no_autoflush: apply(t, data)
                 db.session.add(t); db.session.flush()
                 audit(t, "task_migrated", {}, out(t))

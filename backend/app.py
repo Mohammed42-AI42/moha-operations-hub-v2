@@ -104,6 +104,12 @@ class Project(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
 
+task_assignees = db.Table(
+    "task_assignees",
+    db.Column("task_id", db.Integer, db.ForeignKey("task.id", ondelete="CASCADE"), primary_key=True),
+    db.Column("user_id", db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), primary_key=True),
+)
+
 class Task(db.Model):
     ext_id = db.Column(db.String(64), index=True)
     version = db.Column(db.Integer, nullable=False, default=1)
@@ -126,6 +132,7 @@ class Task(db.Model):
     due_date = db.Column(db.Date)
     updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     assignee = db.relationship("User", foreign_keys=[assignee_id])
+    assignees = db.relationship("User", secondary=task_assignees, lazy="selectin")
     project = db.relationship("Project")
 
 class Meeting(db.Model):
@@ -269,14 +276,14 @@ def create_app():
         if current_user.role == "admin": return q
         if current_user.role == "manager":
             return q.filter(Task.department_id == current_user.department_id, Task.department_id.isnot(None))
-        return q.filter_by(assignee_id=current_user.id)
+        return q.filter(db.or_(Task.assignee_id == current_user.id, Task.assignees.any(User.id == current_user.id)))
 
     def task_visible(task):
         if task.deleted_at: return False
         if current_user.role == "admin": return True
         if current_user.role == "manager":
             return task.department_id is not None and task.department_id == current_user.department_id
-        return task.assignee_id == current_user.id
+        return task.assignee_id == current_user.id or any(u.id == current_user.id for u in task.assignees)
 
     def manager_required(fn):
         @wraps(fn)
@@ -526,8 +533,9 @@ def create_app():
     return app
 
 def task_json(t):
+    people = list({u.id: u for u in ([t.assignee] if t.assignee else []) + list(t.assignees)}.values())
     return {"id":t.id,"title":t.title,"description":t.description,"progress":t.progress,"status":t.status,
-            "assignee":t.assignee.name,"due_date":t.due_date.isoformat() if t.due_date else None,
+            "assignee":t.assignee.name,"assignee_ids":[u.id for u in people],"assignees":[u.name for u in people],"due_date":t.due_date.isoformat() if t.due_date else None,
             "project":t.project.name if t.project else None}
 
 def summarize_tasks(tasks, message):

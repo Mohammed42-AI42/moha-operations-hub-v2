@@ -86,7 +86,7 @@ def register(app):
             return row.department_id is not None and row.department_id == current_user.department_id
         task = db.session.get(m.Task, row.task_id) if row.task_id else None
         return row.owner_id == current_user.id or row.uploaded_by == current_user.id or (
-            task is not None and task.assignee_id == current_user.id)
+            task is not None and (task.assignee_id == current_user.id or any(u.id == current_user.id for u in task.assignees)))
 
     def doc_out(row):
         return {"id": ext(row, "doc"), "version": row.version, "title": row.title,
@@ -119,7 +119,7 @@ def register(app):
             task = find(m.Task, "t", task_id)
             if not task or task.deleted_at:
                 raise Bad("المهمة غير موجودة")
-            if current_user.role == "employee" and task.assignee_id != current_user.id:
+            if current_user.role == "employee" and task.assignee_id != current_user.id and not any(u.id == current_user.id for u in task.assignees):
                 raise Bad("لا يمكنك إرفاق مستند بمهمة ليست ضمن مهامك", 403)
             if current_user.role == "manager" and task.department_id != current_user.department_id:
                 raise Bad("المهمة خارج إدارتك", 403)

@@ -6,7 +6,7 @@ let csrf,on=false,busy=false,snap=new Map(),last='',q=[],state='ok',role,inbox=0
 const MK=KEY+'-me',store=(k,v)=>localStorage.setItem(k,JSON.stringify(v)),read=k=>JSON.parse(localStorage.getItem(k)||'null');
 let me_=read(MK);const QK=()=>KEY+'-queue-'+me_.id;
 const call=async(method,url,data)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:data&&JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||r.status),j,{status:r.status});return j};
-const ser=x=>({title:x.t[0],title_en:x.t[1],description:x.desc||'',project_id:x.projectId&&x.projectId!=='none'?x.projectId:null,assignee_id:x.assigneeId,priority:x.prio,status:x.state,progress:Math.round(x.pct||0),due_date:iso(x.due),start_date:x.s==null?null:iso(x.s),milestone_id:x.milestoneId||'',depends_on:x.dependsOn||''});
+const ser=x=>({title:x.t[0],title_en:x.t[1],description:x.desc||'',project_id:x.projectId&&x.projectId!=='none'?x.projectId:null,assignee_id:x.assigneeId,assignee_ids:(x.assigneeIds?.length?x.assigneeIds:[x.assigneeId]).filter(Boolean),priority:x.prio,status:x.state,progress:Math.round(x.pct||0),due_date:iso(x.due),start_date:x.s==null?null:iso(x.s),milestone_id:x.milestoneId||'',depends_on:x.dependsOn||''});
 const keep=x=>({f:ser(x),c:JSON.stringify(x.cm||[]),v:x.version});
 const named=(o,name)=>o&&o[0]===name?o:[name,name];
 const set=(o,k,v)=>{if(v!=null)o[k]=v};
@@ -20,7 +20,7 @@ function apply(d){
   if(d.users.some(u=>!u.department_id))api.depts.push({id:'none',n:['—','—']});
   if(!d.projects.length||d.tasks.some(t=>!t.project_id))P.push(Object.assign(['—','—',0],{id:'none'}));
   api.me=d.me;
-  api.tasks.splice(0,api.tasks.length,...d.tasks.map(t=>({id:t.id,version:t.version,t:[t.title,t.title_en],desc:t.description,projectId:t.project_id||'none',assigneeId:t.assignee_id,prio:t.priority,state:t.status,pct:t.progress,due:t.due_date?off(t.due_date):0,s:t.start_date?off(t.start_date):undefined,milestoneId:t.milestone_id,dependsOn:t.depends_on,cm:t.comments,made:0})));
+  api.tasks.splice(0,api.tasks.length,...d.tasks.map(t=>({id:t.id,version:t.version,t:[t.title,t.title_en],desc:t.description,projectId:t.project_id||'none',assigneeId:t.assignee_id,assigneeIds:t.assignee_ids||[t.assignee_id],prio:t.priority,state:t.status,pct:t.progress,due:t.due_date?off(t.due_date):0,s:t.start_date?off(t.start_date):undefined,milestoneId:t.milestone_id,dependsOn:t.depends_on,cm:t.comments,made:0})));
   hydrate();snap=new Map(api.tasks.map(x=>[x.id,keep(x)]));
 }
 const real=v=>v&&v!=='none'?v:null,day_=v=>v==null?null:iso(v);
@@ -63,7 +63,7 @@ function track(){
   snapshot();persist();
 }
 function overlay(){
-  const conv={title:(x,v)=>x.t=[v,x.t[1]],title_en:(x,v)=>x.t=[x.t[0],v],description:'desc',project_id:(x,v)=>x.projectId=v||'none',assignee_id:'assigneeId',priority:'prio',status:'state',progress:'pct',due_date:(x,v)=>x.due=off(v),start_date:(x,v)=>x.s=v?off(v):undefined,milestone_id:'milestoneId',depends_on:'dependsOn'};
+  const conv={title:(x,v)=>x.t=[v,x.t[1]],title_en:(x,v)=>x.t=[x.t[0],v],description:'desc',project_id:(x,v)=>x.projectId=v||'none',assignee_id:'assigneeId',assignee_ids:(x,v)=>{x.assigneeIds=v||[x.assigneeId];x.assigneeId=x.assigneeIds[0]},priority:'prio',status:'state',progress:'pct',due_date:(x,v)=>x.due=off(v),start_date:(x,v)=>x.s=v?off(v):undefined,milestone_id:'milestoneId',depends_on:'dependsOn'};
   for(const o of q){
     if(o.kind){overlayOrg(o);continue}
     let x=api.tasks.find(t=>t.id===o.id);

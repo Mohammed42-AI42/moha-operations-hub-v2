@@ -142,7 +142,7 @@ hello:['مرحباً بك، مستخدم تجريبي','Welcome back, Demo User'
 total:['إجمالي المهام','Total Tasks'],done:['المكتملة','Completed'],prog:['قيد التنفيذ','In Progress'],late:['المتأخرة','Overdue'],active:['المشاريع النشطة','Active Projects'],pend:['الموافقات المعلقة','Pending Approvals'],week:['من الأسبوع الماضي','vs last week'],
 weekly:['الإنجاز الأسبوعي','Weekly completion'],monthly:['اتجاه الإنتاجية الشهري (%)','Monthly productivity (%)'],status:['توزيع المهام حسب الحالة','Tasks by status'],progress:['تقدم المشاريع','Project progress'],
 all:['الكل','All'],today:['اليوم','Today'],next:['القادمة','Upcoming'],
-title:['المهمة','Task'],project:['المشروع','Project'],prio:['الأولوية','Priority'],state:['الحالة','Status'],due:['الاستحقاق','Due'],who:['المسؤول','Assignee'],pct:['التقدم','Progress'],
+title:['المهمة','Task'],project:['المشروع','Project'],prio:['الأولوية','Priority'],state:['الحالة','Status'],due:['الاستحقاق','Due'],who:['المسؤولون','Assignees'],assigneeIds:['الموظفون المكلفون','Assigned employees'],pct:['التقدم','Progress'],
 high:['عالية','High'],mid:['متوسطة','Medium'],low:['منخفضة','Low'],new:['جديدة','Not started'],
 activity:['آخر الأنشطة','Recent activity'],sched:['الجدول القادم','Upcoming schedule'],quick:['إجراءات سريعة','Quick actions'],
 empty:['لا توجد مهام مطابقة. غيّر البحث أو أنشئ مهمة.','No matching tasks. Change the search or create a task.'],
@@ -154,7 +154,7 @@ const QUICK=[['إنشاء مهمة','Create Task'],['إنشاء مشروع','Cre
 /* ---- Data layer: replace with fetch('/api/...') calls to Flask ---- */
 const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
 const P=[['التحول الرقمي','Digital transformation',72],['بوابة الموظف','Employee portal',48],['أرشفة المستندات','Document archiving',85]];
-const task=(ar,en,p,prio,state,due,who,pct)=>({t:[ar,en],p,prio,state,due,who,pct});
+const task=(ar,en,p,prio,state,due,who,pct)=>({t:[ar,en],p,prio,state,due,who,pct,assigneeIds:[]});
 const api={tasks:[
 task('إعداد تقرير الأداء الربعي','Prepare quarterly performance report',0,'high','prog',0,['سارة','Sara'],60),
 task('مراجعة نماذج الاعتماد','Review approval forms',1,'mid','new',3,['مستخدم تجريبي','Demo User'],0),
@@ -260,9 +260,9 @@ function openForm(i){
  if(me().role==='emp')return toast(t('noperm'));
  const isTask=i===0||i===4;
  const who=location.protocol.startsWith('http')?api.people.map(p=>p.n):[D.me,['سارة','Sara'],['خالد','Khalid'],['نورة','Noura']];
- modal(`<h2>${QUICK[i][L]}</h2><label>${t('title')}<input name="title" required></label>${isTask?`<label>${t('prio')}<select name="prio">${['mid','high','low'].map(p=>`<option value="${p}">${t(p)}</option>`).join('')}</select></label>`:''}${i===4?`<label>${t('assignee')}<select name="who">${who.map((w,n)=>`<option value="${n}">${w[L]}</option>`).join('')}</select></label>`:''}${i===3?`<label>${t('when')}<input type="date" name="when" required></label>`:''}<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{
+ modal(`<h2>${QUICK[i][L]}</h2><label>${t('title')}<input name="title" required></label>${isTask?`<label>${t('prio')}<select name="prio">${['mid','high','low'].map(p=>`<option value="${p}">${t(p)}</option>`).join('')}</select></label>`:''}${isTask?`<label>${L?'Assigned employees':'الموظفون المكلفون'}<select name="assigneeIds" multiple required size="${Math.min(6,Math.max(3,api.people.filter(p=>p.on!=='off').length))}">${api.people.filter(p=>p.on!=='off').map(p=>`<option value="${p.id}">${esc(p.n[L])}</option>`).join('')}</select><small class="muted">${L?'Select one or more employees (Ctrl/Cmd for multiple).':'اختر موظفًا واحدًا أو أكثر (Ctrl/⌘ للاختيار المتعدد).'}</small></label>`:''}${i===3?`<label>${t('when')}<input type="date" name="when" required></label>`:''}<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{
   const v=(f.title||'').trim();if(!v)return;
-  if(isTask){api.tasks.unshift(task(v,v,0,f.prio,'new',0,who[f.who||0],0));filter='all';query=''}
+  if(isTask){const ids=[...new Set(f.assigneeIds||[])];if(!ids.length)return toast(L?'Choose at least one employee':'اختر موظفًا واحدًا على الأقل');const primary=api.people.find(p=>p.id===ids[0])||api.people[0];const item=task(v,v,0,f.prio,'new',0,primary.n,0);item.assigneeId=primary.id;item.assigneeIds=ids;api.tasks.unshift(item);filter='all';query=''}
   if(i===1)P.push([v,v,0]);
   if(i===3)api.events.push([v,v,Math.round((new Date(f.when+'T00:00')-new Date().setHours(0,0,0,0))/864e5),'10:00','meet']);
   if(i===5)api.pending++;
@@ -274,7 +274,7 @@ function openForm(i){
 
 function openTask(n){
  const x=api.tasks[n];if(!x)return;
- modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${x.who[L]}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
+ modal(`<h2>${t('details')}</h2><b>${esc(x.t[L])}</b><dl><dt>${t('project')}</dt><dd>${esc(P[x.p][L])}</dd><dt>${t('who')}</dt><dd>${(x.assigneeIds?.length?x.assigneeIds.map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean):[x.who[L]]).map(esc).join('، ')}</dd><dt>${t('due')}</dt><dd>${date(day(x.due))}</dd><dt>${t('prio')}</dt><dd>${t(x.prio)}</dd></dl>${bar(x.pct)}<label>${t('state')}<select name="state">${['new','prog','late','done'].map(k=>`<option value="${k}" ${k===x.state?'selected':''}>${t(k)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('close')}</button></div>`,(_,f)=>{const v=f.state;if(!v||v===x.state)return;x.state=v;if(v==='done')x.pct=100;else if(v==='new')x.pct=0;else if(x.pct===100)x.pct=50;render();toast(L?'Updated':'تم التحديث')});
 }
 
 /* ---- Phase 3: workspace pages ---- */
@@ -291,9 +291,9 @@ const pst=i=>PX(i).status|| (P[i][2]>=100?'done':PX(i).end<0?'late':P[i][2]?'pro
 const opt=a=>a.map((v,i)=>[i,v[L]]),keys=a=>a.map(k=>[k,t(k)]);
 /* each entity: rows, fields [name,type,options], read, write */
 const E={
-tasks:{a:()=>api.tasks,name:x=>x.t[L],f:()=>[['title'],['desc','area'],['project','sel',opt(P)],['who','sel',opt(names())],['prio','sel',keys(['high','mid','low'])],['state','sel',keys(['new','prog','rev','done','late'])],['start','date'],['due','date'],['milestoneId','sel',[['','—'],...api.miles.map(m=>[m.id,m.n[L]])]],['dependsOn','sel',[['','—'],...api.tasks.map(k=>[k.id,k.t[L]])]]],
- get:x=>({start:iso(x.s??x.due-7),milestoneId:x.milestoneId||'',dependsOn:x.dependsOn||'',title:x.t[L],desc:x.desc||'',project:x.p,who:Math.max(0,names().findIndex(n=>n[1]===x.who[1])),prio:x.prio,state:x.state,due:iso(x.due)}),
- set:(x,v)=>Object.assign(x,{t:x.t&&x.t[L]===v.title?x.t:n2(v.title),desc:v.desc,p:+v.project,who:names()[v.who],prio:v.prio,state:v.state,due:off(v.due),s:off(v.start),milestoneId:v.milestoneId,dependsOn:v.dependsOn===x.id?'':v.dependsOn,pct:v.state==='done'?100:x.pct%100||0,made:x.made??0}),
+tasks:{a:()=>api.tasks,name:x=>x.t[L],f:()=>[['title'],['desc','area'],['project','sel',opt(P)],['assigneeIds','multi',api.people.filter(p=>p.on!=='off').map(p=>[p.id,p.n[L]])],['prio','sel',keys(['high','mid','low'])],['state','sel',keys(['new','prog','rev','done','late'])],['start','date'],['due','date'],['milestoneId','sel',[['','—'],...api.miles.map(m=>[m.id,m.n[L]])]],['dependsOn','sel',[['','—'],...api.tasks.map(k=>[k.id,k.t[L]])]]],
+ get:x=>({start:iso(x.s??x.due-7),milestoneId:x.milestoneId||'',dependsOn:x.dependsOn||'',title:x.t[L],desc:x.desc||'',project:x.p,assigneeIds:(x.assigneeIds?.length?x.assigneeIds:[x.assigneeId||x.whoId||api.people.find(p=>p.n[1]===x.who[1])?.id].filter(Boolean)),prio:x.prio,state:x.state,due:iso(x.due)}),
+ set:(x,v)=>{const ids=[...new Set((v.assigneeIds||[]).filter(Boolean))];const primary=api.people.find(p=>p.id===ids[0])||api.people[0];Object.assign(x,{t:x.t&&x.t[L]===v.title?x.t:n2(v.title),desc:v.desc,p:+v.project,who:primary.n,assigneeId:primary.id,assigneeIds:ids,prio:v.prio,state:v.state,due:off(v.due),s:off(v.start),milestoneId:v.milestoneId,dependsOn:v.dependsOn===x.id?'':v.dependsOn,pct:v.state==='done'?100:x.pct%100||0,made:x.made??0})},
  info:x=>[['created',date(day(x.made??-7))],['comments',x.cm?.length||0]],state:x=>x.state},
 projects:{a:()=>P,name:x=>x[L],keep:1,f:()=>[['title'],['title_en'],['desc','area'],['objectives','area'],['owner','sel',opt(names())],['department','sel',[['none','—'],...api.depts.filter(d=>d.id!=='none').map(d=>[d.id,d.n[L]])]],['status','sel',keys(['new','prog','done','late'])],['prio','sel',keys(['high','mid','low'])],['pct','number'],['start','date'],['end','date']],
  get:x=>{const p=PX(P.indexOf(x));return {title:x[0],title_en:x[1],desc:p.desc,objectives:p.obj,owner:p.owner,department:p.departmentId||'none',status:p.status||pst(P.indexOf(x)),prio:p.prio,pct:x[2],start:iso(p.start),end:iso(p.end)}},
@@ -350,7 +350,7 @@ function modal(html,ok,check){
   const bad=v==='ok'&&check?.(fm);
   if(bad){e.preventDefault();bad[0].setCustomValidity(bad[1]);bad[0].reportValidity();return}
   s.value=v;MGUARD=performance.now();
-  try{s.data=Object.fromEntries(new FormData(fm,e.submitter))}catch{s.data=Object.fromEntries(new FormData(fm))}
+  try{s.data=Object.fromEntries(new FormData(fm,e.submitter));fm.querySelectorAll('select[multiple]').forEach(el=>s.data[el.name]=[...el.selectedOptions].map(o=>o.value))}catch{s.data=Object.fromEntries(new FormData(fm));fm.querySelectorAll('select[multiple]').forEach(el=>s.data[el.name]=[...el.selectedOptions].map(o=>o.value))}
  };
  d.onclose=()=>{if(d.open)return;modalSettle(s)};
  d.returnValue='';d.showModal();
@@ -360,7 +360,7 @@ document.addEventListener('click',e=>{if(e.detail>1&&performance.now()-MGUARD<60
 const uid=x=>x.id||(x.id=Math.random().toString(36).slice(2,9)),nm=r=>r.t||r.n||[r[0],r[1]];
 const when=ts=>new Date(ts).toLocaleString(loc(),{dateStyle:'medium',timeStyle:'short'});
 function log(a,k,r){const n=nm(r);api.log.unshift({aid:newId(),employeeId:me().id,a,k,id:uid(r),n:[...n],u:D.me,ts:Date.now()});api.acts.unshift([D['a_'+a][0]+': '+n[0],D['a_'+a][1]+': '+n[1],0,['م','M'],k==='team'?'team':k==='depts'?'depts':k==='cal'||k==='meet'?'meet':k])}
-function history(k,x){const i=E[k].a().indexOf(x),ids=[uid(x),...api.tasks.filter(m=>k==='projects'?m.p===i:k==='team'?m.who[1]===x.n[1]:k==='depts'?api.people.some(p=>p.dept===i&&p.n[1]===m.who[1]):false).map(uid)];return api.log.filter(l=>ids.includes(l.id)).slice(0,8).map(l=>esc(t('a_'+l.a)+': '+l.n[L])+' <small class="muted">'+l.u[L]+' · '+when(l.ts)+'</small>').join('<br>')||'—'}
+function history(k,x){const i=E[k].a().indexOf(x),ids=[uid(x),...api.tasks.filter(m=>k==='projects'?m.p===i:k==='team'?(m.who[1]===x.n[1]||(m.assigneeIds||[]).includes(x.id)):k==='depts'?api.people.some(p=>p.dept===i&&(p.n[1]===m.who[1]||(m.assigneeIds||[]).includes(p.id))):false).map(uid)];return api.log.filter(l=>ids.includes(l.id)).slice(0,8).map(l=>esc(t('a_'+l.a)+': '+l.n[L])+' <small class="muted">'+l.u[L]+' · '+when(l.ts)+'</small>').join('<br>')||'—'}
 function comments(i,reply,editing){const x=api.tasks[i];x.cm=x.cm||[];const u=me(),again=(r,e)=>setTimeout(()=>{render();comments(i,r,e)});
  const own=c=>c.authorId===u.id||u.role==='admin',who=c=>api.people.find(p=>p.id===c.authorId)?.n[L]||'—';
  const one=c=>`<div class="tl" style="--c:var(--blue)"><b>${esc(who(c))}</b> <small class="muted">${when(c.ts)}${c.edited?' · '+t('edited'):''}</small><p>${c.gone?`<i>${t('gone')}</i>`:esc(c.t)}</p>${c.gone?'':`<div class="row">${c.parentId?'':`<button value="r:${c.id}" formnovalidate>${t('reply')}</button>`}${own(c)?`<button value="e:${c.id}" formnovalidate>${t('edit')}</button><button value="d:${c.id}" formnovalidate>${t('del')}</button>`:''}</div>`}</div>`;
@@ -373,9 +373,9 @@ function comments(i,reply,editing){const x=api.tasks[i];x.cm=x.cm||[];const u=me
 const done_=m=>{render();toast(m||t('saved'))};
 function edit(k,i){const e=E[k],x=i<0?null:e.a()[i],ok_=can(k,x);if(!ok_)return toast(t('noperm'));
  if(ok_==='state')return modal(`<h2>${esc(x.t[L])}</h2><label>${t('state')}<select name="state">${['new','prog','rev','done'].map(v=>`<option value="${v}" ${v===x.state?'selected':''}>${t(v)}</option>`).join('')}</select></label><div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no">${t('cancel')}</button></div>`,(_,f)=>{x.state=f.state;if(f.state==='done')x.pct=100;log(f.state==='done'?'done':'upd',k,x);done_()});const v=x?e.get(x):{due:iso(0),start:iso(0),end:iso(30),time:'10:00',until:'11:00',cat:'meet',prio:'mid',state:k==='team'?'act':'new'};
- modal(`<h2>${t(x?'edit':'add')}</h2>`+e.f().map(([n,y,o])=>`<label>${t(n==='title'?'name':n)}${y==='sel'?`<select name="${n}">${o.map(([a,b])=>`<option value="${a}" ${a==v[n]?'selected':''}>${esc(b)}</option>`).join('')}</select>`:y==='area'?`<textarea name="${n}" rows="2">${esc(v[n]??'')}</textarea>`:`<input name="${n}" type="${y||'text'}" value="${esc(v[n]??'')}" ${n==='title'?'required':''}>`}</label>`).join('')+`<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{const r=x||(k==='projects'?['','',0]:k==='cal'||k==='meet'?['','',0,'10:00','meet']:{});const old=x?{...v}:null;e.set(r,f);if(!x)e.a().push(r);log(!x?(k==='meet'||k==='cal'?'sch':'new'):f.state==='done'&&old.state!=='done'?'done':f.state==='cxl'&&old.state!=='cxl'?'cxl':k==='tasks'&&String(old.who)!==f.who?'asg':'upd',k,r);if(f.state==='cxl'&&!r.cxl)r.cxl=[D.me,Date.now()];done_()},f=>{const g=n=>f.elements.namedItem(n),n=g('title');if(!n.value.trim())return[n,t('need')];const a=g('time')||g('start'),b=g('until')||g('end');if(a&&b&&b.value<a.value)return[b,t('order')]})}
+ modal(`<h2>${t(x?'edit':'add')}</h2>`+e.f().map(([n,y,o])=>`<label>${t(n==='title'?'name':n)}${y==='sel'?`<select name="${n}">${o.map(([a,b])=>`<option value="${a}" ${a==v[n]?'selected':''}>${esc(b)}</option>`).join('')}</select>`:y==='multi'?`<select name="${n}" multiple required size="${Math.min(6,Math.max(3,o.length))}" style="min-height:116px">${o.map(([a,b])=>`<option value="${a}" ${(v[n]||[]).includes(a)?'selected':''}>${esc(b)}</option>`).join('')}</select><small class="muted">${L?'Select one or more employees (Ctrl/Cmd for multiple).':'اختر موظفًا واحدًا أو أكثر (Ctrl/⌘ للاختيار المتعدد).'}</small>`:y==='area'?`<textarea name="${n}" rows="2">${esc(v[n]??'')}</textarea>`:`<input name="${n}" type="${y||'text'}" value="${esc(v[n]??'')}" ${n==='title'?'required':''}>`}</label>`).join('')+`<div class="row"><button class="primary" value="ok">${t('save')}</button><button value="no" formnovalidate>${t('cancel')}</button></div>`,(_,f)=>{const r=x||(k==='projects'?['','',0]:k==='cal'||k==='meet'?['','',0,'10:00','meet']:{});const old=x?{...v}:null;e.set(r,f);if(!x)e.a().push(r);log(!x?(k==='meet'||k==='cal'?'sch':'new'):f.state==='done'&&old.state!=='done'?'done':f.state==='cxl'&&old.state!=='cxl'?'cxl':k==='tasks'&&JSON.stringify(old.assigneeIds)!==JSON.stringify(f.assigneeIds)?'asg':'upd',k,r);if(f.state==='cxl'&&!r.cxl)r.cxl=[D.me,Date.now()];done_()},f=>{const g=n=>f.elements.namedItem(n),n=g('title');if(!n.value.trim())return[n,t('need')];const a=g('time')||g('start'),b=g('until')||g('end');if(a&&b&&b.value<a.value)return[b,t('order')]})}
 function detail(k,i){const e=E[k],x=e.a()[i];if(!x)return;const v=e.get(x);
- const rows=e.f().filter(f=>f[0]!=='title').map(([n,y,o])=>[n,y==='sel'?o.find(a=>a[0]==v[n])?.[1]:v[n]]).filter(r=>r[1]!==''&&r[1]!=null).map(([n,a])=>[n,esc(a)]);
+ const rows=e.f().filter(f=>f[0]!=='title').map(([n,y,o])=>[n,y==='sel'?o.find(a=>a[0]==v[n])?.[1]:y==='multi'?(v[n]||[]).map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean).join('، '):v[n]]).filter(r=>r[1]!==''&&r[1]!=null).map(([n,a])=>[n,esc(a)]);
  const meet=(k==='cal'||k==='meet')&&x[4]==='meet';
  modal(`<h2>${esc(e.name(x))}</h2><dl>${[...rows,...e.info(x),['history',history(k,x)]].map(([n,a])=>`<dt>${t(n)}</dt><dd>${a}</dd>`).join('')}</dl><div class="row"><button class="primary" value="edit">${t('edit')}</button>${meet?(x.st==='cxl'?'':`<button value="cxl">${t('a_cxl')}</button>`):e.keep?'':`<button value="del">${t('del')}</button>`}${k==='tasks'?`<button value="com">${t('comments')} (${x.cm?.length||0})</button>`:''}<button value="no">${t('close')}</button></div>`,a=>setTimeout(()=>{if(a==='com')comments(i);else if(a!=='edit'&&can(k,x)!==true)toast(t('noperm'));else if(a==='cxl')modal(`<h2>${t('a_cxl')}: ${esc(e.name(x))}?</h2><div class="row"><button class="primary" value="y">${t('a_cxl')}</button><button value="no">${t('close')}</button></div>`,()=>{x.st='cxl';x.cxl=[D.me,Date.now()];log('cxl','cal',x);done_()});else if(a==='edit')edit(k,i);else{const g=e.guard?.(x);if(g)return modal(`<h2>${esc(e.name(x))}</h2><p>${g}</p><div class="row"><button value="no">${t('close')}</button></div>`,()=>{});modal(`<h2>${t('sure')}</h2><div class="row"><button class="primary" value="y">${t('del')}</button><button value="no">${t('cancel')}</button></div>`,()=>{const j=e.a().indexOf(x);if(j<0)return done_();e.cleanup?.(x);log('del',k,x);e.a().splice(j,1);done_(t('del')+' ✓')})}}))}
 const stats=a=>`<div class="stats">${a.map(([k,v])=>`<div class="card"><span class="muted">${t(k)}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -394,26 +394,26 @@ function items(){
  if(view==='notes'){const r=api.log.filter(l=>(!S.act||l.a===S.act)&&(!S.emp||l.employeeId===S.emp)&&(l.n.join(' ')+l.u.join(' ')).toLowerCase().includes(S.q.toLowerCase()));if(S.old)r.reverse();return card('activity',r.map(l=>`<p>${t('a_'+l.a)}: ${(j=>j<0?`<b>${esc(l.n[L])}</b>`:title_(l.k,j))(E[l.k]?E[l.k].a().findIndex(r=>r.id===l.id):-1)}<br><small class="muted">${l.u[L]} · ${when(l.ts)}</small></p>`).join('')||`<p class="muted">${t('nolog')}</p>`)}
  const k=view==='space'||view==='flows'?'tasks':view,e=E[k],me=D.me[1];
  let r=e.a().map((x,i)=>({x,i})).filter(({x})=>JSON.stringify([x,x.who,e.get(x).title]).toLowerCase().includes((S.q||(k==='tasks'?query:'')).toLowerCase()));
- const F={mine:x=>x.who[1]===me,assigned:x=>x.who[1]!==me,done:x=>e.state(x)==='done',late:x=>e.state(x)==='late',open:x=>e.state(x)==='new',prog:x=>e.state(x)==='prog',upcoming:x=>x[2]>=0,past:x=>x[2]<0,high:x=>(k==='tasks'?x.prio:PX(P.indexOf(x)).prio)==='high',act:x=>x.on==='act',off:x=>x.on!=='act'};
+ const assignedNames=x=>(x.assigneeIds||[]).map(id=>api.people.find(p=>p.id===id)?.n?.[1]).filter(Boolean);const isMine=x=>assignedNames(x).includes(me)||x.who[1]===me;const F={mine:x=>isMine(x),assigned:x=>!isMine(x),done:x=>e.state(x)==='done',late:x=>e.state(x)==='late',open:x=>e.state(x)==='new',prog:x=>e.state(x)==='prog',upcoming:x=>x[2]>=0,past:x=>x[2]<0,high:x=>(k==='tasks'?x.prio:PX(P.indexOf(x)).prio)==='high',act:x=>x.on==='act',off:x=>x.on!=='act'};
  if(S.f!=='all')r=r.filter(({x})=>F[S.f]?F[S.f](x):x.cat===S.f);
  if(view==='meet')r=r.filter(o=>o.x[4]==='meet');
  if(view==='kb')r=r.filter(o=>o.x.cat!=='res');
- if(view==='space')r=r.filter(o=>o.x.who[1]===me);
+ if(view==='space')r=r.filter(o=>isMine(o.x));
  const rank={high:0,mid:1,low:2};
  if(S.sort)r.sort((a,b)=>{const g=o=>k==='projects'?PX(o.i):{end:o.x.due,prio:o.x.prio,st:o.x.state},A=g(a),B=g(b);return S.sort==='prio'?rank[A.prio]-rank[B.prio]:S.sort==='end'?A.end-B.end:String(k==='projects'?pst(a.i):A.st).localeCompare(k==='projects'?pst(b.i):B.st)});
  if(k==='tasks'&&(S.m==='board'||view==='flows'))return `<div class="board">${['new','prog','rev','done'].map(c=>`<div><h2>${t(c)}</h2>${r.filter(o=>o.x.state===c||(c==='prog'&&o.x.state==='late')).map(o=>`<div class="card">${title_(k,o.i)}<div class="muted">${esc(P[o.x.p][L])} · ${o.x.who[L]}<br>${date(day(o.x.due))}</div><select data-move="${o.i}" aria-label="${t('state')}">${['new','prog','rev','done','late'].map(v=>`<option value="${v}" ${v===o.x.state?'selected':''}>${t(v)}</option>`).join('')}</select></div>`).join('')}</div>`).join('')}</div>`;
  if(S.m==='month'||view==='cal')return calendar();
  if(!r.length)return `<div class="card empty"><span class="ico" style="--c:var(--blue)">${ic('search')}</span><p class="muted">${t('none')}</p></div>`;
  return `<div class="${S.m==='list'&&k!=='team'&&k!=='depts'&&k!=='projects'?'rows':'tiles'}">${r.map(({x,i})=>{let sub='',extra='';
-  if(k==='tasks'){sub=[P[x.p][L],x.who[L],date(day(x.due)),x.desc].filter(Boolean).map(esc).join(' · ')+(x.cm?.length?' · '+t('comments')+': '+x.cm.length:'');extra=pill(x.prio)+pill(x.state)}
+  if(k==='tasks'){sub=[P[x.p][L],(x.assigneeIds||[]).map(id=>api.people.find(p=>p.id===id)?.n[L]).filter(Boolean).join('، ')||x.who[L],date(day(x.due)),x.desc].filter(Boolean).map(esc).join(' · ')+(x.cm?.length?' · '+t('comments')+': '+x.cm.length:'');extra=pill(x.prio)+pill(x.state)}
   if(k==='projects'){const p=PX(i);sub=esc(p.desc||names()[p.owner][L])+' · '+date(day(p.start))+' – '+date(day(p.end));extra=pill(pst(i))+pill(p.prio)+bar(x[2])}
   if(k==='depts'){const c=api.people.filter(m=>m.dept===i).length;sub=t('mgr')+': '+x.mgr[L]+' · '+t('team')+': '+c;extra=bar(x.perf)}
-  if(k==='team'){sub=esc(x.job[L])+' · '+esc(api.depts[x.dept].n[L])+'<br><bdi>'+esc(x.email)+'</bdi>';extra=`<span class="av">${esc(x.n[L][0])}</span>`+pill(x.on)+`<small>${t('load')}: ${api.tasks.filter(m=>m.who[1]===x.n[1]&&m.state!=='done').length}</small>`}
+  if(k==='team'){sub=esc(x.job[L])+' · '+esc(api.depts[x.dept].n[L])+'<br><bdi>'+esc(x.email)+'</bdi>';extra=`<span class="av">${esc(x.n[L][0])}</span>`+pill(x.on)+`<small>${t('load')}: ${api.tasks.filter(m=>(m.who[1]===x.n[1]||(m.assigneeIds||[]).includes(x.id))&&m.state!=='done').length}</small>`}
   if(k==='cal'){sub=date(day(x[2]))+' · <bdi>'+x[3]+' - '+e.get(x).until+'</bdi>'+(x.place?' · '+esc(x.place):'');extra=pill(x.st||'sch')}
   if(k==='docs'||k==='kb'){sub=x.owner[L]+' · '+date(day(x.d));extra=ic('docs')+`<span class="pill" style="--c:var(--blue)">${t(x.cat)}</span>`}
   return `<article class="card">${title_(k,i)}<div class="muted">${sub}</div><div class="row">${extra}</div></article>`}).join('')}</div>`;
 }
-function reports(){const ts=api.tasks.filter(x=>(!S.from||iso(x.due)>=S.from)&&(!S.to||iso(x.due)<=S.to)&&(!S.st||S.st==='all'||x.state===S.st)&&(S.f==='all'||x.p==S.f)&&(S.d===undefined||S.d==='all'||api.people.find(p=>p.n[1]===x.who[1])?.dept==S.d));return ts}
+function reports(){const ts=api.tasks.filter(x=>(!S.from||iso(x.due)>=S.from)&&(!S.to||iso(x.due)<=S.to)&&(!S.st||S.st==='all'||x.state===S.st)&&(S.f==='all'||x.p==S.f)&&(S.d===undefined||S.d==='all'||api.people.some(p=>(p.n[1]===x.who[1]||(x.assigneeIds||[]).includes(p.id))&&p.dept==S.d)));return ts}
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
 function page(){
  const m=$('#main'),v=view,head=`<div><small class="muted">MOHA / ${t(v)}</small><h1>${t(v)}</h1><p class="muted">${t('sample')}</p></div>`;
@@ -498,14 +498,14 @@ function hydrate(){
  [api.people,api.depts,api.tasks,api.docs,api.events,P,api.miles].forEach(a=>a.forEach(x=>x.id=x.id||newId()));
  api.people.forEach((p,i)=>{p.role=p.role||['admin','mgr','emp','emp'][i]||'emp';rel(p,'dept','departmentId',()=>api.depts)});
  api.depts.forEach(d=>rel(d,'mgr','managerId',()=>api.people));
- api.tasks.forEach(x=>{rel(x,'who','assigneeId',()=>api.people);rel(x,'p','projectId',()=>P);
+ api.tasks.forEach(x=>{x.assigneeIds=x.assigneeIds||[x.assigneeId||api.people.find(p=>p.n[1]===x.who?.[1])?.id].filter(Boolean);x.assigneeId=x.assigneeId||x.assigneeIds[0];rel(x,'who','assigneeId',()=>api.people);rel(x,'p','projectId',()=>P);
   x.cm?.forEach(c=>{if(!c.id){c.id=newId();c.taskId=x.id;c.parentId=null;c.authorId=api.people.find(p=>p.n[1]===c.u?.[1])?.id}})});
  api.docs.forEach(d=>rel(d,'owner','ownerId',()=>api.people));
  P.forEach((p,i)=>{const m=PX(i);m.asIndex=true;rel(m,'owner','ownerId',()=>api.people)});
  api.log.forEach(l=>{l.aid=l.aid||newId();l.employeeId=l.employeeId||api.people.find(p=>p.n[1]===l.u?.[1])?.id});
  api.me=me().id;D.me=me().n;D.hello=['مرحباً بك، '+me().n[0],'Welcome back, '+me().n[1]];
 }
-const can=(k,x)=>{const u=me();if(u.role==='admin')return true;if(k==='team')return x===u;if(u.role==='mgr')return k!=='depts'||(!!x&&x.id===u.departmentId);return k==='tasks'&&x&&x.assigneeId===u.id?'state':false};
+const can=(k,x)=>{const u=me();if(u.role==='admin')return true;if(k==='team')return x===u;if(u.role==='mgr')return k!=='depts'||(!!x&&x.id===u.departmentId);return k==='tasks'&&x&&(x.assigneeId===u.id||(x.assigneeIds||[]).includes(u.id))?'state':false};
 hydrate();
 document.addEventListener('change',e=>{if(e.target.id==='as'){api.me=e.target.value;hydrate();shell();toast(t('saved'))}const r=e.target.dataset.role;if(r!==undefined&&me().role==='admin'){api.people[r].role=e.target.value;done_()}});
 
