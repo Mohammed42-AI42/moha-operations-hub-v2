@@ -10,7 +10,7 @@ from flask_login import LoginManager, UserMixin, current_user, login_user, logou
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from werkzeug.security import generate_password_hash, check_password_hash
-from backend import model_provider, tasks_api, org_api, backup, collaboration_api, workflow_api
+from backend import model_provider, tasks_api, org_api, backup, collaboration_api, workflow_api, excel_import
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -520,6 +520,7 @@ def create_app():
     collaboration_api.register(app)
     workflow_api.register(app)
     backup.register(app, db)
+    excel_import.register(app, db, {"User": User, "Department": Department, "Task": Task, "MigrationBackup": MigrationBackup, "AuditLog": AuditLog, "Approval": Approval}, backup)
     if app.config["SESSION_COOKIE_SECURE"] and app.config["SECRET_KEY"].startswith(("dev-only", "replace-with")):
         raise RuntimeError("Set MOHA_SECRET_KEY before production use")
 
