@@ -1,7 +1,40 @@
+# Secrets and local environment
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime data and databases
 instance/
 *.db
 *.sqlite
+*.sqlite3
+*.dump
+*.backup
+uploads/
+backups/
+
+# Build and editor files
+dist/
+build/
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
