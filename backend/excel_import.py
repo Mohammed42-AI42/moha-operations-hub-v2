@@ -8,11 +8,11 @@ from openpyxl import load_workbook
 from sqlalchemy import inspect, text
 
 ALIASES = {
-    "إبراهيم": ["إبراهيم", "إبراهيم بن زياد"],
-    "بدر التمياط": ["بدر التمياط", "بدر"],
-    "بيان آل شيبان": ["بيان آل شيبان", "بيان"],
-    "خلود اليوسف": ["خلود اليوسف", "خلود"],
-    "محمد الحارثي": ["محمد الحارثي", "محمد"],
+    "ابراهيم": ["إبراهيم", "ابراهيم", "إبراهيم بن زياد", "ابراهيم بن زياد"],
+    "بدر": ["بدر", "بدر التمياط"],
+    "بيان": ["بيان", "بيان آل شيبان"],
+    "خلود": ["خلود", "خلود اليوسف"],
+    "محمد": ["محمد", "محمد الحارثي"],
 }
 MINISTRY_REPLACEMENTS = [
     ("وزارة الموارد البشرية والتنمية الاجتماعية", "وزارة م ب"),
@@ -28,7 +28,8 @@ def scrub(value):
     return value
 
 def norm(value):
-    return re.sub(r"\s+", " ", str(value or "").strip()).casefold()
+    value = re.sub(r"\s+", " ", str(value or "").strip()).casefold()
+    return value.translate(str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ى":"ي","ة":"ه"}))
 
 def parse_workbook(stream, db, models):
     wb = load_workbook(stream, read_only=True, data_only=True)
@@ -50,20 +51,20 @@ def parse_workbook(stream, db, models):
         match = next((u for u in users if norm(u.name) == norm(canonical) or norm(u.name_ar) == norm(canonical)), None)
         if match:
             for alias in aliases: name_map[norm(alias)] = match
+    department = models["Department"].query.filter_by(name=DEPARTMENT).first()
+    if not department: raise ValueError("الإدارة المطلوبة غير موجودة في قاعدة البيانات")
     assignments = {}
     for row in as_rows:
         tid, person = str(row.get("transaction_id") or "").strip(), str(row.get("الموظف") or "").strip()
         user = name_map.get(norm(person))
         if not tid or not user:
             raise ValueError("تعذر مطابقة موظف في Assignment_Map: " + (person or "اسم فارغ"))
-        if user.department_id is None or user.department_id != models["Department"].query.filter_by(name=DEPARTMENT).first().id:
+        if user.department_id is None or user.department_id != department.id:
             raise ValueError("حساب الموظف خارج الإدارة المحددة: " + person)
         assignments.setdefault(tid, [])
         if user.id not in [u.id for u in assignments[tid]]: assignments[tid].append(user)
     if len(tx_rows) != 43 or len(as_rows) != 82:
         raise ValueError(f"عدد الصفوف غير مطابق: المعاملات {len(tx_rows)}، الإسنادات {len(as_rows)}")
-    department = models["Department"].query.filter_by(name=DEPARTMENT).first()
-    if not department: raise ValueError("الإدارة المطلوبة غير موجودة في قاعدة البيانات")
     result, seen = [], set()
     for row in tx_rows:
         tid = str(row.get("transaction_id") or "").strip()
