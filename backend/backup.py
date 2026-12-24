@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mohammed Ayed Alharthi (محمد عايض الحارثي).
+# All rights reserved for the author's original contributions to MOHA.
+# Third-party libraries and components remain subject to their respective licenses.
+# Authorship/ownership claims must match the actual human contributions and agreements.
+
 """Portable, checksummed backup/restore for SQLite and PostgreSQL."""
 import base64, hashlib, json, os
 from datetime import date, datetime
