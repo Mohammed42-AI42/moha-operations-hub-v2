@@ -141,6 +141,7 @@ def register(app, db, models, backup):
             # Full database snapshot is stored in the protected migration_backup table before writes.
             fd, path = tempfile.mkstemp(prefix="moha-pre-import-", suffix=".json")
             os.close(fd)
+            os.unlink(path)
             try:
                 backup.dump(db, path)
                 with open(path, "r", encoding="utf-8") as f: snapshot = f.read()
@@ -160,7 +161,8 @@ def register(app, db, models, backup):
                         old_values="{}", new_values=json.dumps({"external_id":src["id"],"progress":src["progress"],"status":src["status"]}, ensure_ascii=False),
                         note="Imported from confidential workbook; pending administrator verification."))
                     if src["approval"]:
-                        db.session.add(models["Approval"](task_id=task.id, requested_by=src["primary"].id,
+                        requester = next((u for u in src["assignees"] if u.role == "employee"), src["primary"])
+                        db.session.add(models["Approval"](task_id=task.id, requested_by=requester.id,
                             status="pending", note="نسبة الإنجاز 100%؛ بانتظار اعتماد المدير."))
                 demo = models["Task"].query.filter_by(ext_id="r9o6rvo").first()
                 if demo and not demo.deleted_at:
