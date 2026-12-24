@@ -1,3 +1,8 @@
+# Copyright (c) 2026 Mohammed Ayed Alharthi (محمد عايض الحارثي).
+# All rights reserved for the author's original contributions to MOHA.
+# Third-party libraries and components remain subject to their respective licenses.
+# Authorship/ownership claims must match the actual human contributions and agreements.
+
 """Departments, employees and projects. Same database, same session, all checks on the server."""
 import json, secrets, time
 from datetime import date, datetime, timezone
