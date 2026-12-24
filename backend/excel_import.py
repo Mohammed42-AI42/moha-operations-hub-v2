@@ -150,6 +150,9 @@ def register(app, db, models, backup):
                 try: os.unlink(path)
                 except OSError: pass
             with db.session.begin_nested():
+                # Keep PostgreSQL serial sequence aligned with existing backup rows.
+                if db.engine.dialect.name == "postgresql":
+                    db.session.execute(text("SELECT setval(pg_get_serial_sequence(\'\"migration_backup\"\', \'id\'), COALESCE((SELECT MAX(id) FROM migration_backup), 0) + 1, false)"))
                 db.session.add(models["MigrationBackup"](user_id=current_user.id, payload=snapshot))
                 db.session.flush()
                 for src in parsed:
